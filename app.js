@@ -205,8 +205,8 @@ function salon(neuf){
 const ETATS=['','orange','rouge'];
 const pupitre=(j,actif,h)=>`<div class="pup ${j.vivant?ETATS[j.etat]:'out'} ${actif?'actif':''} ${mien(j.id)?'soi':''}">${tete(j.p,h||(!j.vivant||j.etat==2?'triste':j.etat==1?'stress':'joie'))}<b>${nomDe(j)}</b></div>`;
 const pupitres=()=>`<div class="pupitres">${[...R.e.j].sort((x,y)=>y.vivant-x.vivant).map(j=>pupitre(j,j.id==R.e.actif)).join('')}</div>`;
-const niveau=()=>{const e=R.e;if(e.q)return e.q.niv;const n=e.j.length,v=enVie().length;return Math.max(1,Math.min(5,Math.round(1+(n-v)/Math.max(1,n-2)*1.5+.55*Math.floor((e.nb||0)/n))))};
-const barre=t=>`<div class="barre">${ico('menu','Menu','menu')}<div class="niv" aria-label="Niveau ${niveau()} sur 5"><span>Niveau</span>${[1,2,3,4,5].map(i=>`<i class="${i<=niveau()?'on':''}"></i>`).join('')}</div><span>${t||enVie().length+' en jeu'}</span></div>`;
+const niveau=()=>{const e=R.e;if(e.q)return e.q.niv;const n=e.j.length,v=enVie().length;return Math.max(1,Math.min(5,Math.round(1+(n-v)/Math.max(1,n-2)*1.5+.5*(e.nb||0)/n)))};
+const barre=t=>`<div class="barre">${ico('menu','Menu','menu')}<div class="niv" aria-label="Niveau ${niveau()} sur 5"><span>${['Facile','Moyen','Corsé','Difficile','Expert'][niveau()-1]}</span>${[1,2,3,4,5].map(i=>`<i class="${i<=niveau()?'on':''}"></i>`).join('')}</div><span>${t||enVie().length+' en jeu'}</span></div>`;
 function plateau(corps,o={}){humeur(o.h??'');page(`<section class="plateau ${o.c||''}">${barre(o.t)}${o.haut||''}${hote(o.bulle)}<div class="jeuzone">${corps}</div>${o.sansPup?'':pupitres()}</section>`);$('#menu').onclick=menu;const a=$('.pupitres .actif');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.clientWidth/2+a.offsetWidth/2}
 const vedette=(j,h)=>`<div class="vedette">${pupitre(j,false,h)}</div>`;
 const contre=(a,b,h1,h2)=>`<div class="versus"><div>${pupitre(a,false,h1)}</div><strong>VS</strong><div>${pupitre(b,false,h2)}</div></div>`;
