@@ -1,0 +1,68 @@
+// Personnages dessinés en SVG : tout est dans des tableaux pour ajouter facilement un style.
+const PEAUX=['#fbdcc4','#f3c29b','#dea274','#bd7f52','#8f5a38','#5f3a26'];
+const YEUX=['#3d9bd6','#4aa564','#7a4a26','#8a8f98','#c28a2c','#2b2320'];
+const CHEVEUX=['#231a18','#4c2f1f','#8a5630','#d9a441','#c4552a','#a9adb5','#e06aa5','#3f6fe0'];
+const TISSUS=['#c8283c','#1f7a4d','#2450b8','#f0b032','#7a3fb0','#23242c','#f2f3f6','#ee7fb0'];
+const COIFFES={h:[['court','Court'],['boucle','Bouclé'],['meche','Mèche'],['rase','Rasé'],['milong','Mi-long'],['chauve','Chauve']],
+  f:[['long','Long'],['carre','Carré'],['chignon','Chignon'],['queue','Queue'],['volume','Bouclé'],['couettes','Couettes']]};
+const HABITS=[['noel','Pull de Noël'],['capuche','Sweat'],['costume','Costume'],['tshirt','T-shirt étoile'],['robe','Robe à pois'],['maillot','Maillot 12']];
+const EXTRAS=[['rien','Rien'],['lunettes','Lunettes'],['soleil','Soleil'],['bonnet','Bonnet rouge'],['rennes','Bois de renne'],['couronne','Couronne']];
+const BARBES=[['rien','Sans'],['moustache','Moustache'],['bouc','Bouc'],['barbe','Barbe']];
+const teinte=(h,k)=>{const n=parseInt(h.slice(1),16),m=v=>Math.round(k<0?v*(1+k):v+(255-v)*k);return'#'+[n>>16,n>>8&255,n&255].map(v=>m(v).toString(16).padStart(2,'0')).join('')};
+let numAv=0;
+const auHasard=t=>t[Math.floor(Math.random()*t.length)];
+function persoHasard(g){g=g||auHasard(['h','f']);return{g,peau:auHasard([0,1,1,2,3,4,5]),yeux:auHasard([0,1,2,2,3,4]),coiffe:auHasard(COIFFES[g].slice(0,g=='h'?5:6))[0],chev:auHasard([0,1,1,2,3,4]),habit:auHasard(HABITS.filter(h=>g=='f'||h[0]!='robe'))[0],tissu:auHasard([0,1,2,3,4]),extra:auHasard(['rien','rien','rien','lunettes','bonnet','rennes']),barbe:g=='h'?auHasard(['rien','rien','moustache','barbe']):'rien'}}
+
+function avatar(p,humeur='joie'){
+  const u='v'+(++numAv),P=PEAUX[p.peau]||PEAUX[1],C=CHEVEUX[p.chev]||CHEVEUX[1],T=TISSUS[p.tissu]||TISSUS[0],Y=YEUX[p.yeux]||YEUX[2],f=p.g=='f',co=p.coiffe;
+  const G=(id,a,b,x='x1="0" y1="0" x2="0" y2="1"')=>`<linearGradient id="${u}${id}" ${x}><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const defs=`<defs><radialGradient id="${u}p" cx=".42" cy=".36" r=".75"><stop stop-color="${teinte(P,.22)}"/><stop offset=".55" stop-color="${P}"/><stop offset="1" stop-color="${teinte(P,-.24)}"/></radialGradient>${G('c',teinte(C,.24),teinte(C,-.28))}${G('t',teinte(T,.16),teinte(T,-.3))}${G('n',teinte(P,-.3),teinte(P,-.06))}<radialGradient id="${u}y" cx=".5" cy=".65" r=".6"><stop stop-color="${teinte(Y,.45)}"/><stop offset=".8" stop-color="${Y}"/><stop offset="1" stop-color="${teinte(Y,-.45)}"/></radialGradient><clipPath id="${u}b"><path d="M26 224C26 178 52 162 82 157L118 157C148 162 174 178 174 224Z"/></clipPath></defs>`;
+  const c=`fill="url(#${u}c)"`,ronds=a=>a.map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" ${c}/>`).join('');
+  const reflet=d=>`<path d="${d}" fill="none" stroke="${teinte(C,.5)}" stroke-width="4" stroke-linecap="round" opacity=".55"/>`;
+  // cheveux derrière
+  const dos={long:`<path ${c} d="M45 88C34 14 166 14 155 88C156 128 168 158 158 188C142 198 124 190 118 176L82 176C76 190 58 198 42 188C32 158 44 128 45 88Z"/>`,
+    carre:`<path ${c} d="M45 86C36 16 164 16 155 86C156 110 162 128 157 146C146 154 130 152 122 146L78 146C70 152 54 154 43 146C38 128 44 110 45 86Z"/>`,
+    milong:`<path ${c} d="M47 84C40 18 160 18 153 84C154 110 160 130 152 150C142 156 130 150 126 142L74 142C70 150 58 156 48 150C40 130 46 110 47 84Z"/>`,
+    queue:`<path ${c} d="M128 34C164 22 186 52 176 92C172 116 180 130 170 146C152 140 146 112 150 88C152 66 142 52 124 48Z"/>`,
+    chignon:`<circle cx="100" cy="16" r="19" ${c}/>${reflet('M90 10C95 4 104 4 109 8')}`,
+    volume:ronds([[50,70,24],[42,98,23],[44,126,22],[58,146,18],[150,70,24],[158,98,23],[156,126,22],[142,146,18],[70,42,24],[100,32,26],[130,42,24]]),
+    couettes:`<path ${c} d="M50 62C20 48 6 82 16 112C20 128 14 138 22 146C42 140 48 112 50 92Z"/><path ${c} d="M150 62C180 48 194 82 184 112C180 128 186 138 178 146C158 140 152 112 150 92Z"/><circle cx="48" cy="70" r="7" fill="${T}"/><circle cx="152" cy="70" r="7" fill="${T}"/>`}[co]||'';
+  // cheveux devant
+  const dev={court:`<path ${c} d="M54 86C44 42 72 20 102 21C134 22 156 46 146 86C143 74 139 66 132 58C112 67 86 65 70 55C63 64 57 74 54 86Z"/>${reflet('M74 38C86 30 104 28 118 33')}`,
+    boucle:`<path ${c} d="M54 86C48 54 70 36 100 36S152 54 146 86C142 70 134 62 120 58L74 60C62 64 57 74 54 86Z"/>${ronds([[60,60,13],[70,43,15],[88,31,16],[108,29,16],[127,38,15],[140,56,13],[82,54,12],[102,49,13],[121,54,11]])}${reflet('M82 26C86 22 92 21 97 23')}${reflet('M104 23C110 20 117 22 120 26')}`,
+    meche:`<path ${c} d="M54 86C40 44 62 26 78 26C96 6 142 12 150 42C155 56 151 72 146 86C143 72 138 62 130 55C108 62 82 58 68 48C62 58 56 72 54 86Z"/>${reflet('M82 32C98 18 124 20 136 34')}`,
+    rase:`<path d="M56 82C52 46 76 34 100 34S148 46 144 82C140 64 128 55 100 55S60 64 56 82Z" fill="${C}" opacity=".72"/>`,
+    milong:`<path ${c} d="M52 100C44 46 70 21 100 21S156 46 148 100C146 76 132 58 101 38C72 58 55 76 52 100Z"/>${reflet('M66 48C74 36 84 31 94 29')}`,
+    long:`<path ${c} d="M53 104C42 46 70 21 100 21C134 21 158 46 147 104C148 78 136 60 116 44C98 62 74 66 63 72C57 80 55 92 53 104Z"/>${reflet('M68 44C78 33 92 29 106 30')}`,
+    carre:`<path ${c} d="M53 100C44 46 72 21 100 21S156 46 147 100C147 86 144 76 140 69C114 76 86 76 60 69C56 76 53 86 53 100Z"/>${reflet('M68 46C82 33 112 31 128 42')}`,
+    chignon:`<path ${c} d="M54 86C44 46 72 25 100 25S156 46 146 86C140 64 124 52 100 50S60 64 54 86Z"/>${reflet('M72 46C82 36 94 33 106 33')}`,
+    queue:`<path ${c} d="M54 88C44 44 72 22 100 22S156 44 146 88C143 68 130 54 110 47C94 60 72 62 64 68C58 74 56 80 54 88Z"/>${reflet('M70 44C80 33 96 29 110 32')}`,
+    volume:`<path ${c} d="M53 90C46 52 72 34 100 34S154 52 147 90C142 72 132 62 118 56L80 58C64 64 57 76 53 90Z"/>${ronds([[64,58,13],[80,46,14],[98,40,15],[117,44,14],[133,56,13]])}${reflet('M92 34C97 30 104 30 108 33')}`,
+    couettes:`<path ${c} d="M54 88C44 44 72 22 100 22S156 44 146 88C143 72 132 58 100 40C68 58 57 72 54 88Z"/>${reflet('M70 46C78 36 86 32 94 31')}`}[co]||'';
+  // habits
+  const base=`<path d="M26 224C26 178 52 162 82 157L118 157C148 162 174 178 174 224Z" fill="url(#${u}t)"/>`,cl=x=>`<g clip-path="url(#${u}b)">${x}</g>`,cote=teinte(T,-.22),clair=p.tissu==6?'#c8283c':'#fff';
+  const col=`<path d="M78 158C84 176 116 176 122 158L130 161C124 188 76 188 70 161Z" fill="${cote}"/>`;
+  const etoile=(x,y,r,k)=>`<path fill="${k}" d="M${[...Array(10)].map((_,i)=>{const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;return(x+q*Math.cos(a)).toFixed(1)+' '+(y+q*Math.sin(a)).toFixed(1)}).join('L')}Z"/>`;
+  const habit={noel:base+cl(`<path d="M20 204l8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8" fill="none" stroke="${clair}" stroke-width="4"/><path d="M20 214H180" stroke="${clair}" stroke-width="3" stroke-dasharray="3 7"/>${[44,72,128,156].map(x=>`<path d="M${x} 180v10M${x-5} 185h10M${x-3.5} 181.5l7 7M${x+3.5} 181.5l-7 7" stroke="${clair}" stroke-width="1.8" stroke-linecap="round"/>`).join('')}`)+col,
+    capuche:`<path d="M58 172C54 146 76 140 100 140S146 146 142 172Z" fill="${cote}"/>`+base+`<path d="M76 158C84 178 116 178 124 158L130 162C120 192 80 192 70 162Z" fill="${cote}"/><path d="M88 180V204M112 180V204" stroke="${clair}" stroke-width="3.5" stroke-linecap="round"/>`+cl(`<path d="M66 224C66 212 74 208 82 208H118C126 208 134 212 134 224Z" fill="${cote}"/>`),
+    costume:base+cl(`<path d="M82 156L100 214L118 156Z" fill="#fff"/><path d="M95 172h10l-2 8 5 34-8 10-8-10 5-34Z" fill="${p.tissu==0?'#23242c':'#c8283c'}"/><path d="M80 155L68 176L80 182L74 190L99 226L82 156ZM120 155L132 176L120 182L126 190L101 226L118 156Z" fill="${cote}"/>`)+`<path d="M84 154L98 172L90 180L78 160ZM116 154L102 172L110 180L122 160Z" fill="#fff"/>`,
+    tshirt:base+cl(`<path d="M44 224C42 206 44 194 50 186M156 224C158 206 156 194 150 186" stroke="${cote}" stroke-width="3" fill="none"/>`)+col+etoile(100,204,16,p.tissu==3?'#fff':'#f4b73b'),
+    robe:`<path d="M26 224C26 184 48 168 74 160L126 160C152 168 174 184 174 224Z" fill="${P}"/>`+cl(`<path d="M52 224C54 196 62 176 66 160L78 158C82 184 118 184 122 158L134 160C138 176 146 196 148 224Z" fill="url(#${u}t)"/>${[[70,196],[86,212],[102,198],[118,212],[132,196],[70,220],[102,222],[134,218]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.6" fill="${clair}"/>`).join('')}`),
+    maillot:base+cl(`<path d="M26 224C26 178 52 162 70 159L60 224ZM174 224C174 178 148 162 130 159L140 224Z" fill="${cote}"/>`)+`<path d="M80 157L100 180L120 157L127 159L100 190L73 159Z" fill="${clair}"/><text x="100" y="217" text-anchor="middle" font-family="Outfit,Arial" font-weight="800" font-size="26" fill="${clair}">12</text>`}[p.habit]||base;
+  const visage=f?'M59 84C59 52 78 40 100 40S141 52 141 84C141 116 122 143 100 143S59 116 59 84Z':'M57 84C57 50 77 40 100 40S143 50 143 84C143 122 126 145 100 145S57 122 57 84Z';
+  const oeil=x=>`<g class="oeil"><ellipse cx="${x}" cy="93" rx="10.5" ry="${humeur=='triste'?9.5:11.5}" fill="#fff"/><circle cx="${x}" cy="94" r="7.6" fill="url(#${u}y)"/><circle cx="${x}" cy="94" r="3.7" fill="#15100f"/><circle cx="${x+2.6}" cy="90.5" r="2.5" fill="#fff"/><path d="M${x-11} 89C${x-7} 80 ${x+7} 80 ${x+11} 89" fill="none" stroke="#2a1b18" stroke-width="${f?3.4:2.4}" stroke-linecap="round"/>${f?`<path d="M${x<100?x-10:x+10} 87l${x<100?-5:5} -4" stroke="#2a1b18" stroke-width="2.6" stroke-linecap="round"/>`:''}</g>`;
+  const sc=co=='chauve'?teinte(C,-.1):teinte(C,-.2),b=humeur=='triste'?[-3,4]:humeur=='stress'?[-4,0]:[1,-1];
+  const sourcils=[82,118].map((x,i)=>{const s=i?-1:1;return`<path d="M${x-11*s} ${77-b[1]*-1}Q${x-1*s} ${70} ${x+10*s} ${76+b[0]}" fill="none" stroke="${sc}" stroke-width="${f?3.2:5}" stroke-linecap="round"/>`}).join('');
+  const bouche={joie:`<path d="M83 118C92 122 108 122 117 118C115 132 108 136 100 136S85 132 83 118Z" fill="#6e1f27"/><path d="M85.5 119.5C93 122.5 107 122.5 114.5 119.5L113 124.5C106 126.5 94 126.5 87 124.5Z" fill="#fff"/><path d="M92 132C95 128.5 105 128.5 108 132C104 136.5 96 136.5 92 132Z" fill="#e0646c"/>${f?'<path d="M82 118C92 123 108 123 118 118" fill="none" stroke="#c8485a" stroke-width="2.6" stroke-linecap="round"/>':''}`,
+    stress:`<path d="M87 124C92 120 96 127 100 123.5S108 120 113 124" fill="none" stroke="#7a2b30" stroke-width="3.6" stroke-linecap="round"/>`,
+    triste:`<path d="M87 128C93 119 107 119 113 128" fill="none" stroke="#7a2b30" stroke-width="3.8" stroke-linecap="round"/>`}[humeur];
+  const poils={moustache:`<path d="M80 116C86 108 96 109 100 112C104 109 114 108 120 116C112 119 105 117 100 115C95 117 88 119 80 116Z" fill="${sc}"/>`,
+    bouc:`<path d="M88 137C94 140 106 140 112 137C113 149 106 153 100 153S87 149 88 137Z" fill="${sc}"/><path d="M82 115C88 109 96 110 100 112C104 110 112 109 118 115C110 117 105 116 100 115C95 116 90 117 82 115Z" fill="${sc}"/>`,
+    barbe:`<path d="M57 92C60 108 68 112 78 112C86 106 114 106 122 112C132 112 140 108 143 92C146 130 126 155 100 155S54 130 57 92ZM81 117C82 134 90 139 100 139S118 134 119 117C110 113 90 113 81 117Z" fill="${sc}" fill-rule="evenodd"/>`}[p.barbe]||'';
+  const extra={lunettes:`<g fill="rgba(255,255,255,.18)" stroke="#23242c" stroke-width="3.4"><rect x="66" y="80" width="30" height="26" rx="11"/><rect x="104" y="80" width="30" height="26" rx="11"/><path d="M96 90C98 87 102 87 104 90M66 88L57 86M134 88L143 86" fill="none"/></g>`,
+    soleil:`<path d="M62 82H138V88C138 102 130 107 121 107C110 107 105 100 103 91H97C95 100 90 107 79 107C70 107 62 102 62 88Z" fill="#15161d"/><path d="M69 87L80 87L72 99ZM109 87L120 87L112 99Z" fill="#fff" opacity=".28"/>`,
+    bonnet:`<path d="M52 62C58 16 104 -2 138 22C158 34 168 56 166 76C152 64 146 54 140 46C146 54 148 58 149 62Z" fill="#c8283c"/><path d="M72 40C84 20 108 14 126 24" fill="none" stroke="#ee6676" stroke-width="4" stroke-linecap="round" opacity=".6"/><rect x="46" y="50" width="108" height="19" rx="9.5" fill="#fff"/><path d="M56 63H142" stroke="#dbe2ee" stroke-width="4" stroke-linecap="round"/><circle cx="166" cy="80" r="11" fill="#fff"/>`,
+    rennes:`<g fill="none" stroke="#8a5630" stroke-width="7" stroke-linecap="round"><path d="M70 36C60 22 56 10 58 0M62 20C54 20 46 16 42 8M130 36C140 22 144 10 142 0M138 20C146 20 154 16 158 8"/></g><path d="M58 48C70 32 130 32 142 48" fill="none" stroke="#c8283c" stroke-width="6" stroke-linecap="round"/><circle cx="100" cy="107" r="9" fill="#e2293f"/><circle cx="97" cy="104" r="2.6" fill="#fff" opacity=".8"/>`,
+    couronne:`<path d="M62 42L56 6L78 24L100 0L122 24L144 6L138 42C116 50 84 50 62 42Z" fill="#f4b73b" stroke="#b9770f" stroke-width="2.5" stroke-linejoin="round"/><circle cx="100" cy="32" r="5" fill="#c8283c"/><circle cx="78" cy="34" r="3.6" fill="#2450b8"/><circle cx="122" cy="34" r="3.6" fill="#2450b8"/>`}[p.extra]||'';
+  return`<svg class="av" viewBox="0 -12 200 236" aria-hidden="true">${defs}${dos}${p.habit=='robe'?habit:''}<path d="M84 128H116V158C116 172 84 172 84 158Z" fill="url(#${u}n)"/>${p.habit=='robe'?'':habit}<ellipse cx="57" cy="97" rx="8.5" ry="12" fill="${teinte(P,-.1)}"/><ellipse cx="143" cy="97" rx="8.5" ry="12" fill="${teinte(P,-.18)}"/><path d="${visage}" fill="url(#${u}p)"/><ellipse cx="72" cy="112" rx="9" ry="6" fill="#ee5f5f" opacity=".2"/><ellipse cx="128" cy="112" rx="9" ry="6" fill="#ee5f5f" opacity=".2"/>${oeil(82)}${oeil(118)}${sourcils}<path d="M93 107C94 113 106 113 107 107" fill="none" stroke="${teinte(P,-.34)}" stroke-width="3" stroke-linecap="round"/>${poils}${bouche}${dev}${extra}</svg>`;
+}

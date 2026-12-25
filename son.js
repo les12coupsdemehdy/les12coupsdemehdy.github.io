@@ -1,0 +1,62 @@
+// Moteur sonore : musique en boucle, voix de Mehdy, bruitages. Tout passe par Web Audio.
+const Son=(()=>{
+  let ctx,gT,gM,gV,gS,an,data,VOIX=null,cour=null,parle=null,jeton=0,suite=null;
+  const cache=new Map(),octets=new Map();let muet=false;
+  // chaque ambiance pioche dans sa liste ; ajouter un morceau = déposer le mp3 dans son/ et écrire son nom ici
+  const LISTES={playlist:['m1','m2','m3','m4'],salon:['g1','g2','g3','g4','g5','g6','g7','g8','generique'],duel:['d1','d2','d3','d4'],mur:['duel']},ordre={};
+  const duree={m1:36.9231,m2:41.7391,m3:33.1034,m4:39.1837,duel:31.4754,finale:28.2353,accueil:17.7778};
+  const reg=Object.assign({voix:1,musique:.5,bruits:.8},(()=>{try{return JSON.parse(localStorage.getItem('12c-son'))}catch{}})()||{});
+  function demarre(){
+    if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+      try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+      ctx=new C();gM=ctx.createGain();gV=ctx.createGain();gS=ctx.createGain();an=ctx.createAnalyser();an.fftSize=512;data=new Uint8Array(512);
+      const co=ctx.createDynamicsCompressor();gM.connect(co);gV.connect(an);an.connect(co);gS.connect(co);gT=ctx.createGain();gT.gain.value=muet?0:1;co.connect(gT).connect(ctx.destination);regle()}
+    if(ctx.state!='running')ctx.resume();
+  }
+  addEventListener('visibilitychange',()=>{if(!ctx)return;document.hidden?ctx.suspend():ctx.resume()});
+  addEventListener('pointerdown',()=>{if(ctx&&ctx.state!='running'&&!document.hidden)ctx.resume()},true);
+  function regle(o){Object.assign(reg,o||{});try{localStorage.setItem('12c-son',JSON.stringify(reg))}catch{}
+    if(ctx){gV.gain.value=reg.voix*1.5;gS.gain.value=reg.bruits*.8;niveauM(.2)}}
+  function niveauM(t=.25){if(!ctx)return;const v=reg.musique*(parle?.28:.75);gM.gain.cancelScheduledValues(ctx.currentTime);gM.gain.setTargetAtTime(v,ctx.currentTime,t/3)}
+  const lit=u=>{if(!octets.has(u))octets.set(u,fetch(u).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).catch(e=>{octets.delete(u);throw e}));return octets.get(u)};
+  const decode=b=>new Promise((ok,ko)=>{const p=ctx.decodeAudioData(b,ok,ko);p&&p.catch&&p.catch(ko)});
+  function tampon(n){if(!cache.has(n))cache.set(n,lit('son/'+n+'.mp3').then(b=>decode(b.slice(0))).catch(e=>{cache.delete(n);throw e}));return cache.get(n)}
+  async function bruit(n,v=1){if(!ctx||!reg.bruits)return;try{const b=await tampon(n),s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=v;s.buffer=b;s.connect(g).connect(gS);s.start();return s}catch{}}
+  // les morceaux ont un peu de marge de chaque côté pour boucler sans clic
+  async function musique(n){
+    if(!ctx||cour?.voulu==n)return;const moi={voulu:n};const avant=cour;cour=moi;clearTimeout(suite);
+    if(avant?.s){avant.g.gain.setTargetAtTime(0,ctx.currentTime,.25);avant.s.stop(ctx.currentTime+1.5)}
+    if(!n)return;
+    let titre=n;if(LISTES[n]){if(!ordre[n]?.length)ordre[n]=[...LISTES[n]].sort(()=>Math.random()-.5);titre=ordre[n].pop()}
+    const pre=/^g\d|^gene/.test(titre)&&n!='salon',court=n=='salon'||pre;
+    try{const b=await tampon(titre);if(cour!=moi)return;
+      const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=!court;if(s.loop&&duree[titre]){s.loopStart=.1;s.loopEnd=.1+duree[titre]}
+      g.gain.value=0;g.gain.setTargetAtTime(pre?1.9:1,ctx.currentTime,court?.01:.3);s.connect(g).connect(gM);s.start(0,s.loop&&duree[titre]?.1:0);moi.s=s;moi.g=g;
+      for(const k of Object.values(LISTES).flat())if(k!=titre)cache.delete(k); // garde la mémoire légère sur téléphone
+      if(LISTES[n]?.length>1&&n!='duel')suite=setTimeout(()=>{if(cour==moi){moi.voulu='';musique(n)}},court?b.duration*1000-150:duree[titre]*2000-600)}catch{}
+  }
+  async function morceau([u,o,n]){const b=await lit(u);return decode(b.slice(o,o+n))}
+  // joue une suite d'extraits de voix ; se termine quand Mehdy a fini de parler
+  async function dis(l){
+    tais();if(!ctx||ctx.state!='running'||!reg.voix||muet||!l.length)return null;const j=++jeton;
+    try{const bs=await Promise.race([Promise.all(l.map(morceau)),new Promise((_,ko)=>setTimeout(ko,4500))]);if(j!=jeton)return false;
+      let t=ctx.currentTime+.03;const ss=bs.map(b=>{const s=ctx.createBufferSource();s.buffer=b;s.connect(gV);s.start(t);t+=b.duration+.05;return s});
+      parle={ss};niveauM();const moi=parle;
+      await new Promise(f=>{moi.fin=f;ss[ss.length-1].onended=f;setTimeout(f,(t-ctx.currentTime)*1000+400)});
+      if(parle==moi){parle=null;niveauM(.6)}return j==jeton}
+    catch{return j==jeton?null:false}
+  }
+  function tais(){jeton++;if(parle){const p=parle;parle=null;p.ss.forEach(s=>{try{s.stop()}catch{}});p.fin&&p.fin();niveauM(.5)}}
+  function bouche(){if(!parle||!an)return 0;an.getByteTimeDomainData(data);let m=0;for(const v of data)m+=(v-128)**2;return Math.min(1,Math.sqrt(m/data.length)/44)}
+  function silence(b){muet=b;if(gT)gT.gain.setTargetAtTime(b?0:1,ctx.currentTime,.05)}
+  const cle=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+  let noms=null;
+  function banque(v){VOIX=v;noms=new Map(Object.entries(v.noms).map(([k,x])=>[cle(k),x]))}
+  return{silence,get muet(){return muet},demarre,regle,reg,bruit,musique,dis,tais,bouche,banque,
+    prenom:n=>{const x=noms&&(noms.get(cle(n))||noms.get(cle(n).split(/[ -]/)[0]));return x?['voix/noms.mp3',...x]:null},
+    ligne:(k,i)=>VOIX&&['voix/lignes.mp3',...VOIX.lignes[k][i].slice(1)],
+    question:(i,rep)=>{if(!VOIX)return null;const p=VOIX.q[i>>5];if(!p)return null;const k=(i&31)*2+(rep?1:0);let o=0;for(let a=0;a<k;a++)o+=p[a];return['voix/q'+String(i>>5).padStart(3,'0')+'.mp3',o,p[k]]},
+    prepare:i=>{if(ctx&&reg.voix)lit('voix/q'+String(i>>5).padStart(3,'0')+'.mp3').catch(()=>{})},
+    prechauffe:()=>{if(!ctx)return;['voix/lignes.mp3','voix/noms.mp3'].forEach(u=>lit(u).catch(()=>{}));['bon','faux','valide','orange','rouge','tic'].forEach(n=>tampon(n).catch(()=>{}))},
+    etat:()=>ctx?ctx.state:'aucun'}
+})();

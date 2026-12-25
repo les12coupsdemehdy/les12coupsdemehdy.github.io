@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Les 12 coups de Mehdy</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://zblduxtmgeryuvjlaxho.supabase.co wss://zblduxtmgeryuvjlaxho.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="Le jeu de quiz à jouer en famille ou entre amis, chacun sur son téléphone. Crée une partie, partage le code, et deviens le Maître de Mehdy.">
+<meta property="og:title" content="Les 12 coups de Mehdy">
+<meta property="og:description" content="Rejoins la partie avec le code : quiz, duels et seul contre tous.">
+<meta property="og:image" content="img/partage.jpg">
+<meta name="theme-color" content="#0a1236">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="12 coups">
+<link rel="icon" href="img/icone-192.png">
+<link rel="apple-touch-icon" href="img/icone-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="outfit.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="decor" aria-hidden="true"><div class="faisceaux"></div><svg id="cadran" viewBox="-500 -500 1000 1000"></svg><div class="sol"></div><canvas id="scene3d"></canvas></div>
+<main id="app"><section class="accueil"><div class="logo3d"><img class="logo" src="img/logo.webp" width="900" height="1017" alt="Les 12 coups de Mehdy"></div><p class="chargement">Le plateau s'installe…</p></section></main>
+<div id="pause" hidden></div>
+<div id="voile" hidden></div>
+<div id="hors" role="status">Connexion perdue, on réessaie…</div>
+<canvas id="confettis" aria-hidden="true"></canvas>
+<script src="lib/supabase.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="avatar.js"></script>
+<script src="son.js"></script>
+<script src="reseau.js"></script>
+<script src="app.js"></script>
+<script src="lib/scene3d.js" defer></script>
+</body>
+</html>
