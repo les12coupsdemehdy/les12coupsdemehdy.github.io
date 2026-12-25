@@ -24,9 +24,13 @@ const Son=(()=>{
   const decode=b=>new Promise((ok,ko)=>{const p=ctx.decodeAudioData(b,ok,ko);p&&p.catch&&p.catch(ko)});
   function tampon(n){if(!cache.has(n))cache.set(n,lit('son/'+n+'.mp3').then(b=>decode(b.slice(0))).catch(e=>{cache.delete(n);throw e}));return cache.get(n)}
   async function bruit(n,v=1){if(!ctx||!reg.bruits)return;try{const b=await tampon(n),s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=v;s.buffer=b;s.connect(g).connect(gS);s.start();return s}catch{}}
-  const melange=n=>{if(!ordre[n]?.length)ordre[n]=[...LISTES[n]].sort(()=>Math.random()-.5)};const prevois=()=>{melange('duel');lit('son/'+ordre.duel.at(-1)+'.mp3').catch(()=>{})}; // le prochain duel est chargé d'avance
+  const melange=n=>{if(!ordre[n]?.length)ordre[n]=[...LISTES[n]].sort(()=>Math.random()-.5)};
+  // le prochain duel est téléchargé d'avance : il part à la seconde où ça passe au rouge
+  const prevois=()=>{melange('duel');lit('son/'+ordre.duel.at(-1)+'.mp3').catch(()=>{})};
+  // les morceaux ont un peu de marge de chaque côté pour boucler sans clic
   async function musique(n){
-    if(n=='finale')n='duel';attendue=n;if(!ctx||cour?.voulu==n)return;const moi={voulu:n};const avant=cour;cour=moi;clearTimeout(suite);
+    if(n=='finale')n='duel'; // le dernier coup est aussi un duel : même musique
+    attendue=n;if(!ctx||cour?.voulu==n)return;const moi={voulu:n};const avant=cour;cour=moi;clearTimeout(suite);
     if(avant?.s){avant.g.gain.setTargetAtTime(0,ctx.currentTime,.25);avant.s.stop(ctx.currentTime+1.5)}
     if(!n)return;
     let titre=n;if(LISTES[n]){melange(n);titre=ordre[n].pop()}
@@ -35,7 +39,8 @@ const Son=(()=>{
       const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=!court;if(s.loop&&duree[titre]){s.loopStart=.1;s.loopEnd=.1+duree[titre]}
       g.gain.value=0;g.gain.setTargetAtTime(pre?1.9:1,ctx.currentTime,court?.01:.3);s.connect(g).connect(gM);s.start(0,s.loop&&duree[titre]?.1:0);moi.s=s;moi.g=g;
       for(const k of Object.values(LISTES).flat())if(k!=titre)cache.delete(k); // garde la mémoire légère sur téléphone
-      if(LISTES[n]?.length>1&&n!='duel')suite=setTimeout(()=>{if(cour==moi){moi.voulu='';musique(n)}},court?b.duration*1000-150:duree[titre]*2000-600);moi.titre=titre;niveauM();if(n=='playlist')prevois()}catch{if(cour!=moi)return;cour=null;cache.delete(titre);setTimeout(()=>{if(attendue==n&&!cour)musique(n)},1200)}
+      if(LISTES[n]?.length>1&&n!='duel')suite=setTimeout(()=>{if(cour==moi){moi.voulu='';musique(n)}},court?b.duration*1000-150:duree[titre]*2000-600);moi.titre=titre;niveauM();if(n=='playlist')prevois()}
+    catch{if(cour!=moi)return;cour=null;cache.delete(titre);setTimeout(()=>{if(attendue==n&&!cour)musique(n)},1200)} // morceau pas arrivé : on en essaie un autre
   }
   async function morceau([u,o,n]){const b=await lit(u);return decode(b.slice(o,o+n))}
   // joue une suite d'extraits de voix ; se termine quand Mehdy a fini de parler

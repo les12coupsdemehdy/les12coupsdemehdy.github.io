@@ -198,15 +198,15 @@ function salon(neuf){
   if(h){$('#regl').innerHTML=`<div class="reglages"><div class="choix"><span>Jeu</span>${seg('mode',e.mode,[['coups','12 coups'],['mur','Seul contre tous']])}</div><div class="choix"><span>Temps</span>${seg('temps',o.temps,[[10,'10 s'],[20,'20 s'],[30,'30 s']])}</div>${e.mode=='coups'?`<div class="choix"><span>Rythme</span>${seg('rythme',o.rythme,[['classique','Classique'],['rapide','Rapide']])}</div>`:''}${inter('piece',o.piece,'On est tous dans la même pièce','Le son sort seulement de ton téléphone et de la télé')}</div>`;
     brancheSeg('mode',v=>maj({mode:v}));brancheSeg('temps',v=>maj({temps:+v}));brancheSeg('rythme',v=>maj({rythme:v}));$('#piece').onclick=ev=>maj({piece:bascule(ev.currentTarget)});
     $('#basS').innerHTML=`<button class="btn" id="go" ${e.j.length<2?'disabled':''}>${e.j.length<2?'Il faut au moins 2 joueurs':'Lancer l\'émission'}</button>`;$('#go').onclick=()=>occupe($('#go'),()=>{Son.demarre();return act('lancer')})}
-  else{$('#regl').innerHTML=`<p class="attente">${e.mode=='mur'?'Seul contre tous':'Les 12 coups'}, ${o.temps} secondes par question${e.mode=='coups'&&o.rythme=='rapide'?', mode rapide':''}</p>`;$('#basS').innerHTML=ecran?'':`<p class="patiente"><i></i>${chef?nomDe(chef):'L\'hôte'} va lancer la partie</p>`}
+  else{$('#regl').innerHTML=`<p class="attente">${e.mode=='mur'?'Seul contre tous':'Les 12 coups'}, ${o.temps} secondes par question${e.mode=='coups'&&o.rythme=='rapide'?', mode rapide':''}</p>${o.piece&&!ecran?`<p class="attente"><button class="lien" id="sonici">Activer le son sur mon téléphone</button></p>`:''}`;$('#basS').innerHTML=ecran?'':`<p class="patiente"><i></i>${chef?nomDe(chef):'L\'hôte'} va lancer la partie</p>`;if($('#sonici'))$('#sonici').onclick=reglageSon}
 }
 
 // ---------- morceaux du plateau ----------
 const ETATS=['','orange','rouge'];
 const pupitre=(j,actif,h)=>`<div class="pup ${j.vivant?ETATS[j.etat]:'out'} ${actif?'actif':''} ${mien(j.id)?'soi':''}">${tete(j.p,h||(!j.vivant||j.etat==2?'triste':j.etat==1?'stress':'joie'))}<b>${nomDe(j)}</b></div>`;
 const pupitres=()=>`<div class="pupitres">${[...R.e.j].sort((x,y)=>y.vivant-x.vivant).map(j=>pupitre(j,j.id==R.e.actif)).join('')}</div>`;
-const niveau=()=>{const e=R.e;if(e.q)return e.q.niv;const n=e.j.length,v=enVie().length;return Math.max(1,Math.min(4,Math.round(1+(n-v)/Math.max(1,n-2)*2.6+Math.min(.9,e.nb/n/7))))};
-const barre=t=>`<div class="barre">${ico('menu','Menu','menu')}<div class="niv" aria-label="Niveau ${niveau()} sur 4"><span>Niveau</span>${[1,2,3,4].map(i=>`<i class="${i<=niveau()?'on':''}"></i>`).join('')}</div><span>${t||enVie().length+' en jeu'}</span></div>`;
+const niveau=()=>{const e=R.e;if(e.q)return e.q.niv;const n=e.j.length,v=enVie().length;return Math.max(1,Math.min(5,Math.round(1+(n-v)/Math.max(1,n-2)*1.5+.55*Math.floor((e.nb||0)/n))))};
+const barre=t=>`<div class="barre">${ico('menu','Menu','menu')}<div class="niv" aria-label="Niveau ${niveau()} sur 5"><span>Niveau</span>${[1,2,3,4,5].map(i=>`<i class="${i<=niveau()?'on':''}"></i>`).join('')}</div><span>${t||enVie().length+' en jeu'}</span></div>`;
 function plateau(corps,o={}){humeur(o.h??'');page(`<section class="plateau ${o.c||''}">${barre(o.t)}${o.haut||''}${hote(o.bulle)}<div class="jeuzone">${corps}</div>${o.sansPup?'':pupitres()}</section>`);$('#menu').onclick=menu;const a=$('.pupitres .actif');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.clientWidth/2+a.offsetWidth/2}
 const vedette=(j,h)=>`<div class="vedette">${pupitre(j,false,h)}</div>`;
 const contre=(a,b,h1,h2)=>`<div class="versus"><div>${pupitre(a,false,h1)}</div><strong>VS</strong><div>${pupitre(b,false,h2)}</div></div>`;

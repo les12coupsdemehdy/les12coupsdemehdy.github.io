@@ -8,34 +8,39 @@ $$ select coalesce(array_agg(x->>'id' order by o),'{}') from jsonb_array_element
 create function jeu.va(p jeu.parties, ph text, ms int) returns jeu.parties language plpgsql set search_path='' as
 $$ begin p.phase:=ph; p.debut:=clock_timestamp(); p.fin:=case when ms is null then null else p.debut+ms*interval '1 millisecond' end; return p; end $$;
 create function jeu.niveau(e jsonb) returns int language sql immutable set search_path='' as
-$$ select greatest(1,least(4,round(1+(n-v)/greatest(1,n-2)*2.6+least(.9,(e->>'nb')::numeric/n/7))))::int
+-- on monte d'environ un niveau tous les deux tours de table, plus vite quand des joueurs sortent (5 = expert)
+$$ select greatest(1,least(5,round(1+(n-v)/greatest(1,n-2)*1.5+.55*floor((e->>'nb')::numeric/n))))::int
    from (select jsonb_array_length(e->'j')::numeric n, cardinality(jeu.vivants(e))::numeric v) z $$;
 
 -- choisit une question jamais vue, la montre sans la réponse, et cache la réponse dans "secret"
 create function jeu.pose(p jeu.parties, siege text, niv int, th int default null) returns jeu.parties language plpgsql set search_path='' as $$
-declare n int:=niv; d float8:=random(); c text; r jeu.questions; reps text[]; jun boolean:=coalesce((jeu.j(p.etat,siege)->>'junior')::boolean,false); noel boolean; tour int;
+declare n int:=niv; d float8:=random(); c text; r jeu.questions; reps text[]; seen int[]; jun boolean:=coalesce((jeu.j(p.etat,siege)->>'junior')::boolean,false); noel boolean; tour int;
 begin
   if jun then n:=case when th is not null then least(n,2) when random()<.75 then 1 else 2 end;
-  elsif th is null then n:=n+case when d<.22 then -1 when d>.9 then 1 else 0 end; end if;
-  n:=greatest(1,least(4,n)); noel:=to_char(now(),'MMDD')>='1210' or to_char(now(),'MMDD')<'0107';
+  elsif th is null then n:=n+case when d<.12 then -1 when d>.9 and niv>1 then 1 else 0 end; end if;
+  n:=greatest(1,least(5,n)); noel:=to_char(now(),'MMDD')>='1210' or to_char(now(),'MMDD')<'0107';
+  -- ce que n'importe quel joueur de la partie a déjà vu, dans toutes ses parties
+  select coalesce(array_agg(distinct x.question),'{}') into seen from jeu.deja x where x.joueur in (select value::uuid from jsonb_each_text(coalesce(p.secret->'proprio','{}')));
   if th is not null then
-    select * into r from jeu.questions q where q.theme=th order by (q.id=any(p.vues)), abs(q.niv-n), random() limit 1;
+    select * into r from jeu.questions q where q.theme=th order by (q.id=any(p.vues)), (q.id=any(seen)), abs(q.niv-n), random() limit 1;
   else
-    for tour in 1..3 loop
+    for tour in 1..4 loop
+      if tour=2 then -- niveau épuisé : une question jamais vue du niveau le plus proche
+        select q.niv into n from jeu.questions q where q.theme is null and q.id<>all(p.vues) and q.id<>all(seen) order by abs(q.niv-n),random() limit 1; n:=coalesce(n,greatest(1,least(5,niv))); end if;
       select q.cat into c from jeu.questions q where q.theme is null and q.niv=n and q.id<>all(p.vues)
-        and (tour>1 or not exists(select 1 from jeu.deja x where x.joueur=p.hote and x.question=q.id))
+        and (tour>2 or q.id<>all(seen))
         group by q.cat order by -ln(1-random())/((case when p.secret->'cats' ? q.cat then .02 else 1 end)*
           (case q.cat when 'Noël' then case when noel then 1.6 else .25 end when 'Calcul' then .35 when 'Dates' then .6 when 'Départements' then .55 else 1 end)) limit 1;
       select * into r from jeu.questions q where q.theme is null and q.niv=n and q.cat=c and q.id<>all(p.vues)
-        and (tour>1 or not exists(select 1 from jeu.deja x where x.joueur=p.hote and x.question=q.id)) order by random() limit 1;
+        and (tour>2 or q.id<>all(seen)) order by random() limit 1;
       exit when r.id is not null;
-      if tour=2 then p.vues:='{}'; end if;
+      if tour=3 then p.vues:='{}'; end if;
     end loop;
     p.secret:=jsonb_set(p.secret,'{cats}',(select coalesce(jsonb_agg(x),'[]') from (select x from (select c x,0 o union all select v,i::int from jsonb_array_elements_text(coalesce(p.secret->'cats','[]')) with ordinality t(v,i)) z order by o limit 4) y));
   end if;
   select array_agg(x order by random()) into reps from unnest(r.mauvaises||r.bonne) x;
   p.vues:=p.vues||r.id;
-  if p.hote is not null then insert into jeu.deja values(p.hote,r.id) on conflict do nothing; end if;
+  insert into jeu.deja(joueur,question) select distinct j.id,r.id from jsonb_each_text(coalesce(p.secret->'proprio','{}')) z join jeu.joueurs j on j.id=z.value::uuid on conflict do nothing;
   p.etat:=p.etat||jsonb_build_object('actif',siege,'choix',null,'ok',null,'bonne',null,'repondu','[]'::jsonb,'q',jsonb_build_object('id',r.id,'cat',r.cat,'q',r.q,'reps',to_jsonb(reps),'duree',r.duree,'niv',r.niv));
   p.secret:=p.secret||jsonb_build_object('bonne',array_position(reps,r.bonne)-1,'rep',r.duree_rep,'reponses','{}'::jsonb,'prive','{}'::jsonb);
   return p;
@@ -88,7 +93,7 @@ begin
 end $$;
 create function jeu.finale_q(p jeu.parties) returns jeu.parties language plpgsql set search_path='' as $$
 declare a text:=p.etat->>'actif'; nf int:=(p.etat->>'nf')::int;
-begin p:=jeu.pose(p,a,least(4,2+nf/7)); p.etat:=p.etat||jsonb_build_object('nf',nf+1);
+begin p:=jeu.pose(p,a,least(5,3+nf/5)); p.etat:=p.etat||jsonb_build_object('nf',nf+1);
   return jeu.va(p,'question',500+(p.etat->'q'->>'duree')::int+(p.etat->'chronos'->>a)::int); end $$;
 
 -- ---------- seul contre tous ----------
@@ -97,7 +102,7 @@ $$ select coalesce(array_agg(s),'{}') from unnest(jeu.vivants(e)) s where s<>e->
 create function jeu.mur_q(p jeu.parties) returns jeu.parties language plpgsql set search_path='' as $$
 declare n int:=(p.etat->'mur'->>'n')::int;
 begin
-  p:=jeu.pose(p,p.etat->'mur'->>'solo',1+(n*3)/11);
+  p:=jeu.pose(p,p.etat->'mur'->>'solo',1+(n*4)/11);
   p.etat:=jsonb_set(p.etat,'{mur}',(p.etat->'mur')||jsonb_build_object('n',n+1,'joker',null,'seconde',false,'chance',false,'tombes','[]'::jsonb,'solo_pret',false));
   return jeu.va(p,'mur_question',3000+(p.etat->'q'->>'duree')::int+(p.etat->'opt'->>'temps')::int*1000);
 end $$;
