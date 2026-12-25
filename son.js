@@ -1,6 +1,6 @@
 // Moteur sonore : musique en boucle, voix de Mehdy, bruitages. Tout passe par Web Audio.
 const Son=(()=>{
-  let ctx,gT,gM,gV,gS,an,data,VOIX=null,cour=null,parle=null,jeton=0,suite=null;
+  let ctx,gT,gM,gV,gS,an,data,VOIX=null,cour=null,parle=null,jeton=0,suite=null,attendue=null;
   const cache=new Map(),octets=new Map();let muet=false;
   // chaque ambiance pioche dans sa liste ; ajouter un morceau = déposer le mp3 dans son/ et écrire son nom ici
   const LISTES={playlist:['m1','m2','m3','m4'],salon:['g1','g2','g3','g4','g5','g6','g7','g8','generique'],duel:['d1','d2','d3','d4'],mur:['duel']},ordre={};
@@ -11,10 +11,10 @@ const Son=(()=>{
       try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
       ctx=new C();gM=ctx.createGain();gV=ctx.createGain();gS=ctx.createGain();an=ctx.createAnalyser();an.fftSize=512;data=new Uint8Array(512);
       const co=ctx.createDynamicsCompressor();gM.connect(co);gV.connect(an);an.connect(co);gS.connect(co);gT=ctx.createGain();gT.gain.value=muet?0:1;co.connect(gT).connect(ctx.destination);regle()}
-    if(ctx.state!='running')ctx.resume();
+    if(ctx.state!='running')ctx.resume();if(attendue&&!cour)musique(attendue);
   }
   addEventListener('visibilitychange',()=>{if(!ctx)return;document.hidden?ctx.suspend():ctx.resume()});
-  addEventListener('pointerdown',()=>{if(ctx&&ctx.state!='running'&&!document.hidden)ctx.resume()},true);
+  for(const x of['touchend','click','keydown'])addEventListener(x,()=>{if(!document.hidden)demarre()},true);
   function regle(o){Object.assign(reg,o||{});try{localStorage.setItem('12c-son',JSON.stringify(reg))}catch{}
     if(ctx){gV.gain.value=reg.voix*1.5;gS.gain.value=reg.bruits*.8;niveauM(.2)}}
   function niveauM(t=.25){if(!ctx)return;const v=reg.musique*(parle?.28:.75);gM.gain.cancelScheduledValues(ctx.currentTime);gM.gain.setTargetAtTime(v,ctx.currentTime,t/3)}
@@ -24,7 +24,7 @@ const Son=(()=>{
   async function bruit(n,v=1){if(!ctx||!reg.bruits)return;try{const b=await tampon(n),s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=v;s.buffer=b;s.connect(g).connect(gS);s.start();return s}catch{}}
   // les morceaux ont un peu de marge de chaque côté pour boucler sans clic
   async function musique(n){
-    if(!ctx||cour?.voulu==n)return;const moi={voulu:n};const avant=cour;cour=moi;clearTimeout(suite);
+    attendue=n;if(!ctx||cour?.voulu==n)return;const moi={voulu:n};const avant=cour;cour=moi;clearTimeout(suite);
     if(avant?.s){avant.g.gain.setTargetAtTime(0,ctx.currentTime,.25);avant.s.stop(ctx.currentTime+1.5)}
     if(!n)return;
     let titre=n;if(LISTES[n]){if(!ordre[n]?.length)ordre[n]=[...LISTES[n]].sort(()=>Math.random()-.5);titre=ordre[n].pop()}
