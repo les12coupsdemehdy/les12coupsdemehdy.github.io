@@ -60,10 +60,10 @@ const Son=(()=>{
   let noms=null;
   function banque(v){VOIX=v;noms=new Map(Object.entries(v.noms).map(([k,x])=>[cle(k),x]))}
   return{silence,get muet(){return muet},demarre,regle,reg,bruit,musique,dis,tais,bouche,banque,
-    prenom:n=>{const x=noms&&(noms.get(cle(n))||noms.get(cle(n).split(/[ -]/)[0]));return x?['voix/noms.mp3',...x]:null},
-    ligne:(k,i)=>VOIX&&['voix/lignes.mp3',...VOIX.lignes[k][i].slice(1)],
+    prenom:n=>{const x=noms&&(noms.get(cle(n))||noms.get(cle(n).split(/[ -]/)[0]));return x?['voix/noms2.mp3',...x]:null},
+    ligne:(k,i)=>VOIX&&['voix/lignes2.mp3',...VOIX.lignes[k][i].slice(1)],
     question:(i,rep)=>{if(!VOIX)return null;const p=VOIX.q[i>>5];if(!p)return null;const k=(i&31)*2+(rep?1:0);let o=0;for(let a=0;a<k;a++)o+=p[a];return['voix/q'+String(i>>5).padStart(3,'0')+'.mp3',o,p[k]]},
     prepare:i=>{if(ctx&&reg.voix)lit('voix/q'+String(i>>5).padStart(3,'0')+'.mp3').catch(()=>{})},
-    prechauffe:()=>{if(!ctx)return;['voix/lignes.mp3','voix/noms.mp3'].forEach(u=>lit(u).catch(()=>{}));['bon','faux','valide','orange','rouge','tic'].forEach(n=>tampon(n).catch(()=>{}))},
+    prechauffe:()=>{if(!ctx)return;['voix/lignes2.mp3','voix/noms2.mp3'].forEach(u=>lit(u).catch(()=>{}));['bon','faux','valide','orange','rouge','tic'].forEach(n=>tampon(n).catch(()=>{}))},
     joue:()=>cour?.s?cour.titre:null,etat:()=>ctx?ctx.state:'aucun'}
 })();
