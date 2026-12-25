@@ -258,7 +258,7 @@ const PHASES={
   finale_intro(neuf){jauge=null;Son.musique('finale');const d=enVie();plateau(`<div class="scene"><h2>Le dernier coup</h2>${contre(d[0],d[1],'stress','stress')}</div>`,{h:'or',sansPup:1});passer();Son.bruit('gong');window.Scene?.impact(2);if(neuf)parle('finale','finaleregle')},
   zero(neuf){jauge=null;const j=J(R.e.sorties[0]);plateau(`<div class="scene">${vedette(j,'triste')}<h2>Zéro !</h2></div>`,{h:'rouge',sansPup:1});Son.bruit('gong');if(neuf)parle('zero')},
   // seul contre tous
-  roue(neuf){jauge=null;Son.musique('mur');window.Scene?.roule(4);plateau(`<div class="scene"><div class="roue"><i></i><canvas id="roue" width="900" height="900"></canvas></div><h2 id="tire">&nbsp;</h2></div>`,{h:'or',sansPup:1,t:'Seul contre tous'});if(neuf)parle('roue');tourneRoue()},
+  roue(neuf){jauge=null;Son.musique('roue');window.Scene?.roule(4);plateau(`<div class="scene"><div class="roue"><i></i><canvas id="roue" width="900" height="900"></canvas></div><h2 id="tire">&nbsp;</h2></div>`,{h:'or',sansPup:1,t:'Seul contre tous'});if(neuf)parle('roue');tourneRoue()},
   mur_intro(neuf){jauge=null;window.Scene?.roule(0);Son.musique('mur');const e=R.e,s=J(e.mur.solo);plateau(`<div class="scene">${vedette(s,mien(s.id)?'stress':'joie')}<h2>${mien(s.id)&&!s.local?'Toi, seul contre '+(e.j.length-1)+' !':nomDe(s)+', seul contre '+(e.j.length-1)+' !'}</h2></div>`,{h:'or',sansPup:1,t:'Seul contre tous'});passer();if(neuf)parle({nom:s.nom},'murintro')},
   mur_question(neuf){
     const e=R.e;Son.musique('mur');Son.prepare(e.q.id);jauge={total:e.opt.temps*1000,moi:!ecran};tics=99;

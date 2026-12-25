@@ -3,7 +3,7 @@ const Son=(()=>{
   let ctx,gT,gM,gV,gS,an,data,VOIX=null,cour=null,parle=null,jeton=0,suite=null,attendue=null;
   const cache=new Map(),octets=new Map();let muet=false;
   // chaque ambiance pioche dans sa liste ; ajouter un morceau = déposer le mp3 dans son/ et écrire son nom ici
-  const LISTES={playlist:['m1','m2','m3','m4'],salon:['g1','g2','g3','g4','g5','g6','g7','g8','generique'],duel:['d1','d2','d3','d4'],mur:['duel']},ordre={};
+  const LISTES={playlist:['m1','m2','m3','m4'],salon:['g1','g2','g3','g4','g5','g6','g7','g8','generique'],duel:['d1','d2','d3','d4'],roue:['u1'],mur:['u2','u3','u4']},ordre={};
   const duree={m1:36.9231,m2:41.7391,m3:33.1034,m4:39.1837,duel:31.4754,finale:28.2353,accueil:17.7778};
   const reg=Object.assign({voix:1,musique:.5,bruits:.8},(()=>{try{return JSON.parse(localStorage.getItem('12c-son'))}catch{}})()||{});
   function demarre(){
@@ -11,9 +11,11 @@ const Son=(()=>{
       try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
       ctx=new C();gM=ctx.createGain();gV=ctx.createGain();gS=ctx.createGain();an=ctx.createAnalyser();an.fftSize=512;data=new Uint8Array(512);
       const co=ctx.createDynamicsCompressor();gM.connect(co);gV.connect(an);an.connect(co);gS.connect(co);gT=ctx.createGain();gT.gain.value=muet?0:1;co.connect(gT).connect(ctx.destination);regle()}
-    if(ctx.state!='running')ctx.resume();if(attendue&&!cour)musique(attendue);
+    if(ctx.state!='running')ctx.resume();
+    if(attendue&&!cour)musique(attendue); // demandée avant le premier toucher : on la lance maintenant
   }
   addEventListener('visibilitychange',()=>{if(!ctx)return;document.hidden?ctx.suspend():ctx.resume()});
+  // sur iPhone, le son ne se débloque qu'au relâchement du doigt : on écoute aussi touchend et click
   for(const x of['touchend','click','keydown'])addEventListener(x,()=>{if(!document.hidden)demarre()},true);
   function regle(o){Object.assign(reg,o||{});try{localStorage.setItem('12c-son',JSON.stringify(reg))}catch{}
     if(ctx){gV.gain.value=reg.voix*1.5;gS.gain.value=reg.bruits*.8;niveauM(.2)}}
@@ -28,12 +30,12 @@ const Son=(()=>{
     if(avant?.s){avant.g.gain.setTargetAtTime(0,ctx.currentTime,.25);avant.s.stop(ctx.currentTime+1.5)}
     if(!n)return;
     let titre=n;if(LISTES[n]){if(!ordre[n]?.length)ordre[n]=[...LISTES[n]].sort(()=>Math.random()-.5);titre=ordre[n].pop()}
-    const pre=/^g\d|^gene/.test(titre)&&n!='salon',court=n=='salon'||pre;
+    const pre=/^g\d|^gene/.test(titre)&&n!='salon',court=n=='salon'||n=='mur'||n=='roue'||pre;
     try{const b=await tampon(titre);if(cour!=moi)return;
       const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=!court;if(s.loop&&duree[titre]){s.loopStart=.1;s.loopEnd=.1+duree[titre]}
       g.gain.value=0;g.gain.setTargetAtTime(pre?1.9:1,ctx.currentTime,court?.01:.3);s.connect(g).connect(gM);s.start(0,s.loop&&duree[titre]?.1:0);moi.s=s;moi.g=g;
       for(const k of Object.values(LISTES).flat())if(k!=titre)cache.delete(k); // garde la mémoire légère sur téléphone
-      if(LISTES[n]?.length>1&&n!='duel')suite=setTimeout(()=>{if(cour==moi){moi.voulu='';musique(n)}},court?b.duration*1000-150:duree[titre]*2000-600)}catch{}
+      if(LISTES[n]?.length>1&&n!='duel')suite=setTimeout(()=>{if(cour==moi){moi.voulu='';musique(n)}},court?b.duration*1000-150:duree[titre]*2000-600);moi.titre=titre}catch{if(cour==moi)cour=null}
   }
   async function morceau([u,o,n]){const b=await lit(u);return decode(b.slice(o,o+n))}
   // joue une suite d'extraits de voix ; se termine quand Mehdy a fini de parler
@@ -58,5 +60,5 @@ const Son=(()=>{
     question:(i,rep)=>{if(!VOIX)return null;const p=VOIX.q[i>>5];if(!p)return null;const k=(i&31)*2+(rep?1:0);let o=0;for(let a=0;a<k;a++)o+=p[a];return['voix/q'+String(i>>5).padStart(3,'0')+'.mp3',o,p[k]]},
     prepare:i=>{if(ctx&&reg.voix)lit('voix/q'+String(i>>5).padStart(3,'0')+'.mp3').catch(()=>{})},
     prechauffe:()=>{if(!ctx)return;['voix/lignes.mp3','voix/noms.mp3'].forEach(u=>lit(u).catch(()=>{}));['bon','faux','valide','orange','rouge','tic'].forEach(n=>tampon(n).catch(()=>{}))},
-    etat:()=>ctx?ctx.state:'aucun'}
+    joue:()=>cour?.s?cour.titre:null,etat:()=>ctx?ctx.state:'aucun'}
 })();
