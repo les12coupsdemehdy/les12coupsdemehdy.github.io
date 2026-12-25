@@ -19,23 +19,23 @@ const Son=(()=>{
   for(const x of['touchend','click','keydown'])addEventListener(x,()=>{if(!document.hidden)demarre()},true);
   function regle(o){Object.assign(reg,o||{});try{localStorage.setItem('12c-son',JSON.stringify(reg))}catch{}
     if(ctx){gV.gain.value=reg.voix*1.5;gS.gain.value=reg.bruits*.8;niveauM(.2)}}
-  function niveauM(t=.25){if(!ctx)return;const v=reg.musique*(parle?.28:.75);gM.gain.cancelScheduledValues(ctx.currentTime);gM.gain.setTargetAtTime(v,ctx.currentTime,t/3)}
+  function niveauM(t=.25){if(!ctx)return;const v=reg.musique*(cour?.voulu=='duel'?(parle?.42:1.05):parle?.28:.75);gM.gain.cancelScheduledValues(ctx.currentTime);gM.gain.setTargetAtTime(v,ctx.currentTime,t/3)}
   const lit=u=>{if(!octets.has(u))octets.set(u,fetch(u).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).catch(e=>{octets.delete(u);throw e}));return octets.get(u)};
   const decode=b=>new Promise((ok,ko)=>{const p=ctx.decodeAudioData(b,ok,ko);p&&p.catch&&p.catch(ko)});
   function tampon(n){if(!cache.has(n))cache.set(n,lit('son/'+n+'.mp3').then(b=>decode(b.slice(0))).catch(e=>{cache.delete(n);throw e}));return cache.get(n)}
   async function bruit(n,v=1){if(!ctx||!reg.bruits)return;try{const b=await tampon(n),s=ctx.createBufferSource(),g=ctx.createGain();g.gain.value=v;s.buffer=b;s.connect(g).connect(gS);s.start();return s}catch{}}
-  // les morceaux ont un peu de marge de chaque côté pour boucler sans clic
+  const melange=n=>{if(!ordre[n]?.length)ordre[n]=[...LISTES[n]].sort(()=>Math.random()-.5)};const prevois=()=>{melange('duel');lit('son/'+ordre.duel.at(-1)+'.mp3').catch(()=>{})}; // le prochain duel est chargé d'avance
   async function musique(n){
-    attendue=n;if(!ctx||cour?.voulu==n)return;const moi={voulu:n};const avant=cour;cour=moi;clearTimeout(suite);
+    if(n=='finale')n='duel';attendue=n;if(!ctx||cour?.voulu==n)return;const moi={voulu:n};const avant=cour;cour=moi;clearTimeout(suite);
     if(avant?.s){avant.g.gain.setTargetAtTime(0,ctx.currentTime,.25);avant.s.stop(ctx.currentTime+1.5)}
     if(!n)return;
-    let titre=n;if(LISTES[n]){if(!ordre[n]?.length)ordre[n]=[...LISTES[n]].sort(()=>Math.random()-.5);titre=ordre[n].pop()}
+    let titre=n;if(LISTES[n]){melange(n);titre=ordre[n].pop()}
     const pre=/^g\d|^gene/.test(titre)&&n!='salon',court=n=='salon'||n=='mur'||n=='roue'||pre;
-    try{const b=await tampon(titre);if(cour!=moi)return;
+    try{const b=await Promise.race([tampon(titre),new Promise((_,ko)=>setTimeout(ko,9000))]);if(cour!=moi)return;
       const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=!court;if(s.loop&&duree[titre]){s.loopStart=.1;s.loopEnd=.1+duree[titre]}
       g.gain.value=0;g.gain.setTargetAtTime(pre?1.9:1,ctx.currentTime,court?.01:.3);s.connect(g).connect(gM);s.start(0,s.loop&&duree[titre]?.1:0);moi.s=s;moi.g=g;
       for(const k of Object.values(LISTES).flat())if(k!=titre)cache.delete(k); // garde la mémoire légère sur téléphone
-      if(LISTES[n]?.length>1&&n!='duel')suite=setTimeout(()=>{if(cour==moi){moi.voulu='';musique(n)}},court?b.duration*1000-150:duree[titre]*2000-600);moi.titre=titre}catch{if(cour==moi)cour=null}
+      if(LISTES[n]?.length>1&&n!='duel')suite=setTimeout(()=>{if(cour==moi){moi.voulu='';musique(n)}},court?b.duration*1000-150:duree[titre]*2000-600);moi.titre=titre;niveauM();if(n=='playlist')prevois()}catch{if(cour!=moi)return;cour=null;cache.delete(titre);setTimeout(()=>{if(attendue==n&&!cour)musique(n)},1200)}
   }
   async function morceau([u,o,n]){const b=await lit(u);return decode(b.slice(o,o+n))}
   // joue une suite d'extraits de voix ; se termine quand Mehdy a fini de parler
