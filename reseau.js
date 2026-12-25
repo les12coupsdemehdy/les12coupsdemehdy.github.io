@@ -17,7 +17,7 @@ const Reseau=(()=>{
     coupe();if(LOCAL||!window.supabase)return;
     client=client||window.supabase.createClient(URL_,CLE,{auth:{persistSession:false,autoRefreshToken:false}});
     await client.realtime.setAuth(CLE);
-    canal=client.channel('p:'+code,{config:{private:true}}).on('broadcast',{event:'etat'},m=>f(m.payload)).subscribe(s=>{direct=s=='SUBSCRIBED'});
+    canal=client.channel('p:'+code,{config:{private:true}}).on('broadcast',{event:'etat'},m=>{direct=true;f(m.payload)}).subscribe(s=>{if(s!='SUBSCRIBED')direct=false});
   }
   function coupe(){if(canal){client.removeChannel(canal);canal=null}direct=false}
   return{appel,ecoute,coupe,heure:()=>Date.now()+decal,get direct(){return direct}};
