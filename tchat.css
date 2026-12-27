@@ -21,7 +21,7 @@
 #trapide{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:none}#trapide::-webkit-scrollbar{display:none}
 #trapide button{flex:none;min-height:44px;padding:4px 14px;border-radius:14px;background:#0a1236;color:#fff;font-weight:700;font-size:15px}
 #trapide .e{font-size:26px;padding:0 9px}
-#tform{display:flex;gap:8px;flex:none}
+#tform{display:flex;gap:8px;flex:none}#tpanneau.pret #tform{display:none}#tpanneau.pret #trapide{flex-wrap:wrap}
 #ttexte{flex:1;min-width:0;min-height:46px;padding:8px 14px;border-radius:14px;border:2px solid #3a52a8;background:#0a1236;color:#fff;font:600 16px Outfit,sans-serif}
 #ttexte::placeholder{color:#aab6dc}#ttexte:focus{outline:none;border-color:#f4b73b}
 body.tv #tbulles{right:auto;top:auto;bottom:24px;max-width:42vw}body.tv .tmsg p{font-size:22px}body.tv .gros p{font-size:56px}body.tv .tav{width:56px}
