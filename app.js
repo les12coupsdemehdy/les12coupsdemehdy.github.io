@@ -29,7 +29,7 @@ const hote=(t='')=>`<div class="hote">${montre()}<div class="bulle" id="bulle" a
 function parle(...m){
   let l=[],mots=[];
   for(const x of m){
-    if(typeof x=='string'){if(!TXT[x])continue;const i=Math.floor(Math.random()*TXT[x].length);mots.push(TXT[x][i][0]);l.push(Son.ligne(x,i))}
+    if(typeof x=='string'){if(!TXT[x])continue;const i=Math.floor(Math.random()*(x=='bon'?3:TXT[x].length));mots.push(TXT[x][i][0]);l.push(Son.ligne(x,i))}
     else if(x.nom!=null){mots.push(x.nom+(x.fin??' !'));const y=Son.prenom(x.nom);y&&l.push(y)}
     else if(x.q!=null)l.push(Son.question(x.q));
     else if(x.rep!=null){mots.push(x.mot);l.push(Son.question(x.rep,1))}
@@ -146,8 +146,8 @@ async function classement(){
 // ---------- vie de la partie ----------
 let verrouEcran=null;const garderAllume=async()=>{try{verrouEcran=await navigator.wakeLock?.request('screen')}catch{}};
 addEventListener('visibilitychange',()=>{if(!document.hidden&&code){garderAllume();rafraichit()}});
-function demarrePartie(r,tv){app.innerHTML='';code=r.code;ecran=tv;R=null;rendue='';sonForce=null;ecrire('code',code);ecrire('ecran',tv);document.body.classList.toggle('tv',tv);garderAllume();recoit(r);Reseau.ecoute(code,m=>recoit(m));clearInterval(boucleT);boucleT=setInterval(tic,100);sondage=Date.now()}
-function quitteLocal(){if(!code)return;code=null;R=null;moi=null;rendue='';clearInterval(boucleT);Reseau.coupe();Son.tais();document.body.classList.remove('tv');document.body.dataset.h='';window.Scene?.roule(0);try{verrouEcran?.release()}catch{}}
+function demarrePartie(r,tv){app.innerHTML='';code=r.code;ecran=tv;R=null;rendue='';sonForce=null;ecrire('code',code);ecrire('ecran',tv);document.body.classList.toggle('tv',tv);garderAllume();recoit(r);Reseau.ecoute(code,m=>recoit(m),Tchat.recoit);Tchat.debut(code,tv,()=>jeton,()=>moi,()=>R);clearInterval(boucleT);boucleT=setInterval(tic,100);sondage=Date.now()}
+function quitteLocal(){if(!code)return;code=null;R=null;moi=null;rendue='';clearInterval(boucleT);Reseau.coupe();Tchat.fin();Son.tais();document.body.classList.remove('tv');document.body.dataset.h='';window.Scene?.roule(0);try{verrouEcran?.release()}catch{}}
 async function rafraichit(){sondage=Date.now();const c=code;if(!c)return;const r=await Reseau.appel('partie_lire',{p_code:c,p_jeton:jeton});if(code!=c)return;if(r.erreur=='fini'){ecrire('code',null);toast('Cette partie est terminée.');accueil();return}if(!r.erreur)recoit(r);horsLigne(r.erreur=='reseau')}
 function horsLigne(b){document.body.classList.toggle('hors',b)}
 function regleSon(){Son.silence(!(sonForce??(ecran||!R?.e.opt.piece||moi?.hote)))}
@@ -163,13 +163,13 @@ function recoit(r,force){
   if(r.phase=='salon')salon(vieux?.phase!='salon'||!$('.salon'));
   else if(cle!=rendue){const f=PHASES[r.phase];if($('.createur'))app.innerHTML='';voile.dataset.bloque='';f&&f(Reseau.heure()-r.debut<2200)}
   else if(/^mur_/.test(r.phase))majMur();
-  rendue=cle;pause(e.pause);
+  rendue=cle;pause(e.pause);if(/question|adversaire|theme/.test(r.phase)&&(r.phase=='mur_question'?!!moi?.sieges.length:mien(e.actif)))Tchat.replie(cle);
 }
 function tic(){
   if(!R)return;const h=Reseau.heure(),rest=R.fin?R.fin-h:null;
   if(rest!=null&&rest<-(moi?.hote||ecran?120:500+(code.charCodeAt(1)*37+(moi?.sieges[0]?.slice(1)||9)*61)%700)&&Date.now()-avance>900){avance=Date.now();const v=R.v;Reseau.appel('partie_avancer',{p_code:code,p_jeton:jeton}).then(r=>{if(r.erreur=='fini')rafraichit();else if(!r.erreur){horsLigne(false);recoit(r)}else horsLigne(true)})}
   if(Date.now()-sondage>(Reseau.direct?10000:R.phase=='salon'?2000:1300))rafraichit();
-  chrono(rest);
+  chrono(rest);Tchat.tic();
 }
 function act(quoi,a={}){return Reseau.appel('partie_action',{p_jeton:jeton,p_code:code,p_quoi:quoi,p_a:a}).then(r=>{if(r.erreur){erreur(r);rafraichit()}else recoit(r,true);return r})}
 function pause(b){const d=$('#pause');if(!b){d.hidden=true;return}if(!d.hidden)return;Son.tais();d.hidden=false;d.innerHTML=`<div><h2>Pause</h2><p>${moi?.hote?'La partie attend ton signal.':'L\'hôte a mis la partie en pause.'}</p>${moi?.hote?'<button class="btn" id="repr">Reprendre</button>':''}</div>`;if(moi?.hote)$('#repr').onclick=()=>act('reprise')}
@@ -183,7 +183,7 @@ function salon(neuf){
   const e=R.e,h=moi?.hote&&!ecran,chef=J(e.hote);
   if(!ecran&&moi&&!moi.sieges.length&&jeton&&neuf){Reseau.appel('partie_rejoindre',{p_jeton:jeton,p_code:code}).then(r=>{if(!erreur(r))recoit(r,true)})}
   if(neuf){humeur('');window.Scene?.roule(0);Son.tais();Son.musique('salon');
-    page(`<section class="salon"><div class="tete">${ico('retour','Quitter','ret')}<h1>Le salon</h1>${ico('son','Régler le son','sons')}</div>
+    page(`<section class="salon"><div class="tete">${ico('retour','Quitter','ret')}<h1>Le salon</h1>${Tchat.bouton(ecran)}${ico('son','Régler le son','sons')}</div>
      <div class="billet"><div><small>Code de la partie</small><button class="code" id="copie" aria-label="Copier le code ${esc(code)}">${[...code].map(c=>`<b>${esc(c)}</b>`).join('')}</button>${ecran?'<p>Scanne ou entre le code sur ton téléphone</p>':`<button class="btn petit" id="inviter">${svg('partage')}Inviter</button>`}</div>${qr(lienPartie())}</div>
      <div class="titre2"><h2 id="nbj"></h2>${ecran?'':'<button class="lien" id="local">+ Quelqu\'un sans téléphone</button>'}</div><div class="loge" id="liste"></div><div id="regl"></div><div class="bas" id="basS"></div></section>`);
     $('#ret').onclick=menu;$('#sons').onclick=reglageSon;const copie=async()=>{try{await navigator.clipboard.writeText(lienPartie());toast('Lien copié !')}catch{toast('Code : '+code)}};$('#copie').onclick=copie;
@@ -206,7 +206,7 @@ const ETATS=['','orange','rouge'];
 const pupitre=(j,actif,h)=>`<div class="pup ${j.vivant?ETATS[j.etat]:'out'} ${actif?'actif':''} ${mien(j.id)?'soi':''}">${tete(j.p,h||(!j.vivant||j.etat==2?'triste':j.etat==1?'stress':'joie'))}<b>${nomDe(j)}</b></div>`;
 const pupitres=()=>`<div class="pupitres">${[...R.e.j].sort((x,y)=>y.vivant-x.vivant).map(j=>pupitre(j,j.id==R.e.actif)).join('')}</div>`;
 const niveau=()=>{const e=R.e;if(e.q)return e.q.niv;const n=e.j.length,v=enVie().length;return Math.max(1,Math.min(5,Math.round(1+(n-v)/Math.max(1,n-2)*1.5+.5*(e.nb||0)/n)))};
-const barre=t=>`<div class="barre">${ico('menu','Menu','menu')}<div class="niv" aria-label="Niveau ${niveau()} sur 5"><span>${['Facile','Moyen','Corsé','Difficile','Expert'][niveau()-1]}</span>${[1,2,3,4,5].map(i=>`<i class="${i<=niveau()?'on':''}"></i>`).join('')}</div><span>${t||enVie().length+' en jeu'}</span></div>`;
+const barre=t=>`<div class="barre">${ico('menu','Menu','menu')}${Tchat.bouton(ecran)}<div class="niv" aria-label="Niveau ${niveau()} sur 5"><span>${['Facile','Moyen','Corsé','Difficile','Expert'][niveau()-1]}</span>${[1,2,3,4,5].map(i=>`<i class="${i<=niveau()?'on':''}"></i>`).join('')}</div><span>${t||enVie().length+' en jeu'}</span></div>`;
 function plateau(corps,o={}){humeur(o.h??'');page(`<section class="plateau ${o.c||''}">${barre(o.t)}${o.haut||''}${hote(o.bulle)}<div class="jeuzone">${corps}</div>${o.sansPup?'':pupitres()}</section>`);$('#menu').onclick=menu;const a=$('.pupitres .actif');if(a)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.clientWidth/2+a.offsetWidth/2}
 const vedette=(j,h)=>`<div class="vedette">${pupitre(j,false,h)}</div>`;
 // écran de combat plein écran : les deux joueurs foncent l'un sur l'autre, choc, VS, puis le titre
@@ -234,7 +234,7 @@ const PHASES={
       const place=total-3200-3600,montres=l.slice(0,Math.max(3,Math.floor(place/420))),d=Math.min(1700,place/montres.length);for(const j of montres){if(!vit())return;sc.innerHTML=`<div class="invite" style="--d:${d}ms">${avatar(j.p)}<p>${nomDe(j)}</p></div>`;await attend(d)}
       if(vit())sc.innerHTML='<img class="logo fin" src="img/logo.webp" alt="Les 12 coups de Mehdy">'})()},
   accueil(neuf){jauge=null;window.Scene?.roule(0);Son.musique('playlist');const r=R.e.opt.rythme=='rapide';plateau(`<div class="scene"><h2>${r?'Mode rapide :<br>une erreur, c\'est le rouge !':'Une erreur : orange.<br>Deux erreurs : rouge.'}</h2></div>`);passer();const d=new Date();if(neuf)parle(d.getMonth()==11&&d.getDate()>=23&&d.getDate()<=26?'noel':'intro',...(r?[]:['regle']))},
-  tour(neuf){jauge=null;const j=J(R.e.actif);Son.musique('playlist');plateau(`<div class="scene">${vedette(j)}${mien(j.id)?`<h2>${j.local?nomDe(j)+', à toi !':'À toi de jouer !'}</h2>`:''}</div>`,{h:j.etat==1?'orange':''});Son.bruit('souffle',.6);if(mien(j.id))vibre([60,40,60]);if(neuf)parle({nom:j.nom},j.etat==1?'orange_tour':Son.prenom(j.nom)?'tour':'tourx');window.Scene?.impact()},
+  tour(neuf){jauge=null;const j=J(R.e.actif);Son.musique('playlist');plateau(`<div class="scene">${vedette(j)}${mien(j.id)?`<h2>${j.local?nomDe(j)+', à toi !':'À toi de jouer !'}</h2>`:''}</div>`,{h:j.etat==1?'orange':''});Son.bruit('souffle',.6);if(mien(j.id))vibre([60,40,60]);if(neuf){const b=$('#bulle');if(b)b.textContent=j.nom+(j.etat==1?', attention, plus droit à l\'erreur !':', à toi !');Son.dis([Son.prenom(j.nom)||Son.ligne('tour',0)].filter(Boolean))};window.Scene?.impact()},
   question(neuf){
     const e=R.e,j=J(e.actif),m=mien(j.id),fi=e.finale,du=!!e.duel;Son.prepare(e.q.id);jauge={finale:fi,total:Math.max(5000,R.fin-R.debut-500-e.q.duree),moi:m};tics=99;if(fi)Son.musique('finale');else if(!du)Son.musique('playlist');
     const fin=enVie(),haut=fi?`<div class="chronos">${fin.map(x=>`<div class="chrono ${x.id==j.id?'actif':''}"><div>${tete(x.p,x.id==j.id?'stress':'joie')}</div><div><span>${nomDe(x)}</span><strong id="ch-${esc(x.id)}">${Math.ceil(e.chronos[x.id]/1000)}</strong></div></div>`).join('')}</div>`:'';
@@ -282,7 +282,7 @@ const PHASES={
     jauge=null;ecrire('partie',null);const e=R.e,g=J(e.gagnant),h=moi?.hote&&!ecran;window.Scene?.roule(1.5);Son.musique(null);Son.bruit('victoire');Son.bruit('bravo');confettis();vibre([80,40,80,40,240]);humeur('or');
     const mur=e.mode=='mur',cl=mur?[g,...e.j.filter(j=>j!=g).sort((a,b)=>b.vivant-a.vivant||(b.tombe_a||99)-(a.tombe_a||99))]:[g,...e.sorties.map(J).filter(Boolean)];
     const titre=mur?(e.solo_gagne?`${nomDe(g)} bat tout le mur !`:`Le mur a gagné, ${nomDe(g)} en est le héros !`):`${nomDe(g)} remporte les 12 coups !`;
-    page(`<section class="plateau final">${`<div class="barre">${ico('menu','Menu','menu')}<div></div><span>${esc(code)}</span></div>`}<div class="scene"><div class="vedette">${pupitre({...g,etat:0,vivant:true,p:{...g.p,extra:'couronne'}},false)}</div><h2>${titre}</h2><p>${e.nouveau_maitre?'Nouveau Maître de Mehdy !':e.compte?'Une victoire de plus au classement':mien(g.id)&&!profil?.compte&&!g.local?'Crée un compte pour que tes victoires comptent':''}</p></div><ol class="podium">${cl.slice(0,20).map((j,i)=>`<li><span>${i+1}</span>${tete({...j.p,extra:i?j.p.extra:'couronne'},i?'stress':'joie')}<span>${nomDe(j)}</span><small>${i==0?(mur&&!e.solo_gagne?'Héros du mur':'Vainqueur'):!mur&&i==1?'Finaliste':mur&&j.id==e.mur.solo?`${e.mur.gains} bonne${e.mur.gains>1?'s':''} réponse${e.mur.gains>1?'s':''}`:mur&&j.tombe_a?`Tombé à la ${j.tombe_a}`:''}</small></li>`).join('')}</ol><div class="bas">${h?'<button class="btn" id="encore">Rejouer</button>':ecran?'':'<p class="patiente"><i></i>L\'hôte peut relancer une partie</p>'}</div></section>`);
+    page(`<section class="plateau final">${`<div class="barre">${ico('menu','Menu','menu')}${Tchat.bouton(ecran)}<div></div><span>${esc(code)}</span></div>`}<div class="scene"><div class="vedette">${pupitre({...g,etat:0,vivant:true,p:{...g.p,extra:'couronne'}},false)}</div><h2>${titre}</h2><p>${e.nouveau_maitre?'Nouveau Maître de Mehdy !':e.compte?'Une victoire de plus au classement':mien(g.id)&&!profil?.compte&&!g.local?'Crée un compte pour que tes victoires comptent':''}</p></div><ol class="podium">${cl.slice(0,20).map((j,i)=>`<li><span>${i+1}</span>${tete({...j.p,extra:i?j.p.extra:'couronne'},i?'stress':'joie')}<span>${nomDe(j)}</span><small>${i==0?(mur&&!e.solo_gagne?'Héros du mur':'Vainqueur'):!mur&&i==1?'Finaliste':mur&&j.id==e.mur.solo?`${e.mur.gains} bonne${e.mur.gains>1?'s':''} réponse${e.mur.gains>1?'s':''}`:mur&&j.tombe_a?`Tombé à la ${j.tombe_a}`:''}</small></li>`).join('')}</ol><div class="bas">${h?'<button class="btn" id="encore">Rejouer</button>':ecran?'':'<p class="patiente"><i></i>L\'hôte peut relancer une partie</p>'}</div></section>`);
     $('#menu').onclick=menu;if(h)$('#encore').onclick=()=>occupe($('#encore'),()=>act('rejouer'));
     if(neuf)setTimeout(()=>{if(R?.phase!='fin')return;e.nouveau_maitre?parle({nom:g.nom},'victoire','maitre'):parle({nom:g.nom},mur?(e.solo_gagne?'murvic':'murheros'):'victoire');Son.musique('salon');confettis()},1500);
     if(jeton)Reseau.appel('profil_lire',{p_jeton:jeton}).then(r=>r.profil&&(profil=r.profil))}
