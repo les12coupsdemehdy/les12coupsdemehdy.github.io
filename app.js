@@ -326,9 +326,10 @@ function confettis(){
 }
 document.addEventListener('pointerdown',()=>Son.demarre(),{once:true});
 // ---------- démarrage ----------
+const charge=(u,n=3)=>Promise.race([fetch(u).then(r=>{if(!r.ok)throw r.status;return r.json()}),attend(20000).then(()=>{throw'lent'})]).catch(e=>{if(n<2)throw e;return charge(u,n-1)});
 (async()=>{
   const c=(new URLSearchParams(location.search).get('c')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
-  try{const [t,v,p]=await Promise.all([...['themes','voix3'].map(n=>fetch('data/'+n+'.json').then(r=>{if(!r.ok)throw r.status;return r.json()})),jeton?Reseau.appel('profil_lire',{p_jeton:jeton}):null]);THEMES=t;TXT=v.lignes;Son.banque(v);
+  try{const [t,v,p]=await Promise.all([...['themes','voix3'].map(n=>charge('data/'+n+'.json')),jeton?Reseau.appel('profil_lire',{p_jeton:jeton}):null]);THEMES=t;TXT=v.lignes;Son.banque(v);
     if(p?.profil)profil=p.profil;else if(p?.erreur=='session'){jeton=null;ecrire('jeton',null)}
     if(c.length==5){history.replaceState(null,'',location.pathname);demandeCode(false,c)}else accueil()}
   catch(e){console.error(e);$('.chargement').textContent='Le chargement a échoué. Vérifie ta connexion puis recharge la page.'}
