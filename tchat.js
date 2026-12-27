@@ -1,6 +1,6 @@
 // Discussion pendant la partie : bulles qui passent à l'écran, réactions rapides et messages.
 const Tchat=(()=>{
-  const RAPIDES=['😂','👏','🔥','😱','🤔','😭','GG !','Trop facile','La chance !','Dépêche-toi !'];
+  const RAPIDES=['😂','👏','🔥','😱','🤔','😭','GG !','Trop facile','La chance !','Dépêche-toi !','Salut !','Bonne chance !','Bien joué !','On en refait une ?'];
   let code=null,ecran=false,jeton,moi,etat,l=[],vus=new Set(),lus=0,dernier=0,sonde=0,ouvert=false,pliee='',zone,panneau;
   const net=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   const emoji=t=>t.length<=8&&!/[\wÀ-ÿ!?.,:;()'"-]/.test(t);
@@ -24,7 +24,7 @@ const Tchat=(()=>{
   addEventListener('keydown',e=>{if(e.key=='Escape'&&ouvert)ferme()});
   function ligne(m){return`<div class="tmsg ${mien(m.s)?'soi':''} ${emoji(m.txt)?'gros':''}">${perso(m.s)}<p><b>${net(m.nom)}</b>${net(m.txt)}</p></div>`}
   function liste(){const d=panneau.querySelector('#tliste');d.innerHTML=l.length?l.map(ligne).join(''):'<p class="tvide">Dis bonjour à tout le monde !</p>';d.scrollTop=d.scrollHeight}
-  function ouvre(){if(!code)return;cree();ouvert=true;panneau.hidden=false;panneau.querySelector('#tfaute').textContent='';zone.innerHTML='';lus=dernier;pastille();liste()}
+  function ouvre(){if(!code)return;cree();ouvert=true;panneau.hidden=false;{const r=etat();panneau.classList.toggle('pret',!!(r&&r.e.opt.enligne))}panneau.querySelector('#tfaute').textContent='';zone.innerHTML='';lus=dernier;pastille();liste()}
   function ferme(){ouvert=false;if(panneau){panneau.hidden=true;panneau.querySelector('#ttexte').blur()}lus=dernier;pastille()}
   async function envoie(t){
     const c=code,f=panneau.querySelector('#tfaute');f.textContent='';const r=await Reseau.appel('partie_message',{p_jeton:jeton(),p_code:c,p_t:t});if(c!=code)return true;
