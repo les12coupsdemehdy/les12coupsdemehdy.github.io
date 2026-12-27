@@ -1,0 +1,10 @@
+.ligneb{display:grid;gap:1px;line-height:1.15}.ligneb small{display:block;font-size:14px;font-weight:600;opacity:.9}
+.ligne{gap:14px}.ligne .tete{margin-bottom:0}.ligne>.btn{width:min(100%,420px);margin:0 auto}
+.ligne h2{font-size:20px;margin:6px 0 10px}#enl{width:100%;max-width:560px;margin:0 auto}
+.gens,.fenetre .gens{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}
+.gens li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px 8px 10px;border-radius:18px;background:#ffffff14}
+.gens span{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.gens small{display:block;font-size:14px;font-weight:500;color:var(--gris)}.gens small.dispo{color:#7df0a8}
+.gens .btn{white-space:nowrap}.seulici{color:var(--gris);text-align:center;margin:18px auto;max-width:34ch}
+.ligne .credits{font-size:14px;color:var(--gris);text-align:center;max-width:46ch;margin:0 auto}.ligne>.lien{margin:0 auto}
+#inviteurs{max-height:52vh;overflow:auto}
