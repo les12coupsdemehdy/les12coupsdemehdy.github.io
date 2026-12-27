@@ -284,3 +284,7 @@ h3{margin:4px 0 0;font-size:18px;color:var(--or2)}
 @media(min-aspect-ratio:1/1){.camp.un{clip-path:polygon(0 0,59% 0,41% 100%,0 100%)}.camp.deux{clip-path:polygon(59% 0,100% 0,100% 100%,41% 100%)}.eclair .p{display:none}.eclair .l{display:block}
 .lutteur{width:min(40vw,66vh)}.un .lutteur{left:4%;top:12%}.deux .lutteur{right:4%;bottom:auto;top:12%}.un b,.deux b{top:auto;bottom:6%;max-width:44%}.un b{right:auto;left:-10px;padding:.28em 1em .32em 1.2em;animation-name:elanG}.deux b{left:auto;right:-10px;padding:.28em 1.2em .32em 1em;animation-name:elanD}
 .vs{font-size:min(24vw,38vh);top:38%}.titre{top:auto;bottom:24%;left:27%;right:27%;font-size:clamp(28px,5vw,76px)}}
+/* anciens téléphones */
+@supports not (height:1dvh){#app{min-height:100vh}.logo3d .logo{width:min(80vw,47vh,560px)}.roue{width:min(88vw,56vh,640px)}}
+@supports not (color:color-mix(in srgb,red,blue)){#decor{background:radial-gradient(90% 60% at 50% 32%,#2347a8,#101c50 55%,#0a1236)}}
+@supports not (aspect-ratio:1){.sol,.tuile b{left:0;right:0;bottom:0}.montre{height:clamp(116px,30vw,190px)}.roue{height:min(88vw,56vh,640px)}.code b{height:clamp(41px,11.6vw,78px)}}
