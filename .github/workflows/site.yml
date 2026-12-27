@@ -28,6 +28,10 @@ jobs:
           git diff --cached --quiet || { git commit -qm "Mise a jour du jeu"; git push; }
       - name: Preparer le site
         run: mkdir _site && cp -r *.html *.js *.css *.woff2 *.webmanifest data img lib son voix serveur _site/
+      - name: Adapter aux anciens telephones
+        run: |
+          npx -y esbuild@0.28.2 $(cd _site && ls *.js lib/*.js | sed 's#^#_site/#') --target=es2015 --charset=utf8 --outdir=_site --outbase=_site --allow-overwrite
+          npx -y esbuild@0.28.2 _site/style.css --target=safari12 --charset=utf8 --outdir=_site --allow-overwrite
       - uses: actions/upload-pages-artifact@v3
       - id: pages
         uses: actions/deploy-pages@v4
