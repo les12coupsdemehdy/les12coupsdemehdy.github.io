@@ -1,5 +1,5 @@
 {
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],app=$('#app'),voile=$('#voile');
+(()=>{ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],app=$('#app'),voile=$('#voile');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const lire=(k,d)=>{try{return JSON.parse(localStorage.getItem('12c-'+k))??d}catch{return d}};
 const ecrire=(k,v)=>{try{v==null?localStorage.removeItem('12c-'+k):localStorage.setItem('12c-'+k,JSON.stringify(v))}catch{}};
@@ -335,4 +335,4 @@ const charge=(u,n=3)=>Promise.race([fetch(u).then(r=>{if(!r.ok)throw r.status;re
     if(c.length==5){history.replaceState(null,'',location.pathname);demandeCode(false,c)}else accueil()}
   catch(e){console.error(e);$('.chargement').textContent='Le chargement a échoué. Vérifie ta connexion puis recharge la page.'}
 })();
-}
+})()}
