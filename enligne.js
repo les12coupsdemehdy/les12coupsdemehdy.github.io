@@ -22,7 +22,7 @@ const EnLigne=h=>{
     d.visible=true;
     h.page(`<section class="ligne"><div class="tete">${h.ico('retour','Retour','ret')}<h1>Jouer en ligne</h1></div>
       <button class="btn" id="ouvrir">Ouvrir une partie à tous</button><div id="enl"><div class="squel"></div><div class="squel"></div></div>
-      <p class="credits">Les autres voient ton pseudo et ton personnage quand le jeu est ouvert. En ligne, le chat n'a que des messages tout prêts.</p><button class="lien" id="cache">Ne plus apparaître en ligne</button></section>`);
+      <p class="credits">Les autres voient ton pseudo et ton personnage quand le jeu est ouvert. Dans le chat en ligne, les liens et les numéros de téléphone sont bloqués.</p><button class="lien" id="cache">Ne plus apparaître en ligne</button></section>`);
     $('#ret').onclick=h.accueil;
     $('#ouvrir').onclick=e=>h.occupe(e.currentTarget,()=>cree({ouverte:true}));
     $('#cache').onclick=async()=>{await lis(false);h.toast('Tu n\'apparais plus en ligne.');h.accueil()};
@@ -34,7 +34,7 @@ const EnLigne=h=>{
   async function invite(id){const r=await Reseau.appel('enligne_inviter',{p_jeton:h.jeton(),p_id:id,p_code:h.code()});if(!h.erreur(r))h.toast('Invitation envoyée !');lis()}
   // depuis le salon : inviter des joueurs connectés dans ma partie
   function fenetre(){
-    h.fenetre(`<h2>Inviter un joueur en ligne</h2><p>Les autres joueurs te voient en ligne aussi, et le chat passe aux messages tout prêts.</p><div id="inviteurs"><div class="squel"></div></div><button class="lien" id="ok">Fermer</button>`);$('#ok').onclick=h.ferme;
+    h.fenetre(`<h2>Inviter un joueur en ligne</h2><p>Les autres joueurs te voient en ligne aussi.</p><div id="inviteurs"><div class="squel"></div></div><button class="lien" id="ok">Fermer</button>`);$('#ok').onclick=h.ferme;
     $('#inviteurs').onclick=e=>{const b=e.target.closest('[data-inv]');if(b)h.occupe(b,()=>invite(b.dataset.inv))};lis(true)}
   function invitation(){
     const i=d.i;if(!i||vues.has(i.id)||h.code()||!$('#voile').hidden||$('.createur'))return;vues.add(i.id);
