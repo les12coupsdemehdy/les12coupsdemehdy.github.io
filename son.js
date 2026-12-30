@@ -1,6 +1,6 @@
 // Moteur sonore : musique en boucle, voix de Mehdy, bruitages. Tout passe par Web Audio.
 const Son=(()=>{
-  let ctx,gT,gM,gV,gS,an,data,VOIX=null,cour=null,parle=null,jeton=0,suite=null,attendue=null;
+  let ctx,gT,gM,gV,gS,gX,an,data,VOIX=null,cour=null,parle=null,jeton=0,suite=null,attendue=null;
   const cache=new Map(),octets=new Map();let muet=false;
   // chaque ambiance pioche dans sa liste ; ajouter un morceau = déposer le mp3 dans son/ et écrire son nom ici
   const LISTES={playlist:['m1','m2','m3','m4'],salon:['g1','g2','g3','g4','g5','g6','g7','g8','generique'],duel:['d1','d2','d3','d4'],roue:['u1'],mur:['u2','u3','u4']},ordre={};
@@ -10,7 +10,7 @@ const Son=(()=>{
     if(!ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
       try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
       ctx=new C();gM=ctx.createGain();gV=ctx.createGain();gS=ctx.createGain();an=ctx.createAnalyser();an.fftSize=512;data=new Uint8Array(512);
-      const co=ctx.createDynamicsCompressor();gM.connect(co);gV.connect(an);an.connect(co);gS.connect(co);gT=ctx.createGain();gT.gain.value=muet?0:1;co.connect(gT).connect(ctx.destination);regle()}
+      const co=ctx.createDynamicsCompressor();gM.connect(co);gV.connect(an);an.connect(co);gS.connect(co);gX=ctx.createGain();gX.gain.value=1.6;gX.connect(co);gT=ctx.createGain();gT.gain.value=muet?0:1;co.connect(gT).connect(ctx.destination);regle()}
     if(ctx.state!='running')ctx.resume();
     if(attendue&&!cour)musique(attendue); // demandée avant le premier toucher : on la lance maintenant
   }
@@ -27,7 +27,8 @@ const Son=(()=>{
   for(const x of['touchend','click','keydown'])addEventListener(x,()=>{if(document.hidden)return;if(ctx&&casse)refait();else{demarre();if(ctx&&ctx.state!='running')verifie()}},true);
   function regle(o){Object.assign(reg,o||{});try{localStorage.setItem('12c-son',JSON.stringify(reg))}catch{}
     if(ctx){gV.gain.value=reg.voix*1.5;gS.gain.value=reg.bruits*.8;niveauM(.2)}}
-  function niveauM(t=.25){if(!ctx)return;const v=reg.musique*(cour?.voulu=='duel'?(parle?.42:1.05):parle?.28:.75);gM.gain.cancelScheduledValues(ctx.currentTime);gM.gain.setTargetAtTime(v,ctx.currentTime,t/3)}
+  let file=Promise.resolve(),vocaux=0,enreg=false;
+  function niveauM(t=.25){if(!ctx)return;const v=reg.musique*(vocaux?.12:cour?.voulu=='duel'?(parle?.42:1.05):parle?.28:.75);gM.gain.cancelScheduledValues(ctx.currentTime);gM.gain.setTargetAtTime(v,ctx.currentTime,t/3)}
   const lit=u=>{if(!octets.has(u))octets.set(u,fetch(u).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).catch(e=>{octets.delete(u);throw e}));return octets.get(u)};
   const decode=b=>new Promise((ok,ko)=>{const p=ctx.decodeAudioData(b,ok,ko);p&&p.catch&&p.catch(ko)});
   function tampon(n){if(!cache.has(n))cache.set(n,lit('son/'+n+'.mp3').then(b=>decode(b.slice(0))).catch(e=>{cache.delete(n);throw e}));return cache.get(n)}
@@ -62,12 +63,18 @@ const Son=(()=>{
     catch{return j==jeton?null:false}
   }
   function tais(){jeton++;if(parle){const p=parle;parle=null;p.ss.forEach(s=>{try{s.stop()}catch{}});p.fin&&p.fin();niveauM(.5)}}
+  // un vocal d'un joueur (16 000 Hz) : ils passent l'un après l'autre, musique baissée
+  function vocal(f){return file=file.then(()=>new Promise(ok=>{if(!ctx||muet||ctx.state!='running'){ok(false);return}
+    const n=f.length,b=ctx.createBuffer(1,n*2,32000),d=b.getChannelData(0);for(let i=0;i<n;i++){d[2*i]=f[i];d[2*i+1]=(f[i]+(i+1<n?f[i+1]:0))/2}
+    const s=ctx.createBufferSource();s.buffer=b;s.connect(gX);vocaux++;niveauM();let fait=false;const fin=()=>{if(fait)return;fait=true;vocaux--;niveauM(.6);ok(true)};s.onended=fin;setTimeout(fin,n/16+500);s.start()})).catch(()=>false)}
+  // pendant qu'on enregistre : le jeu se fait tout petit, et l'iPhone doit autoriser le micro
+  function micro(b){enreg=b;try{if(navigator.audioSession)navigator.audioSession.type=b?'play-and-record':'playback'}catch{}if(!ctx)return;gT.gain.setTargetAtTime(muet?0:b?.08:1,ctx.currentTime,.05);if(!b)relance()}
   function bouche(){if(!parle||!an)return 0;an.getByteTimeDomainData(data);let m=0;for(const v of data)m+=(v-128)**2;return Math.min(1,Math.sqrt(m/data.length)/44)}
-  function silence(b){muet=b;if(gT)gT.gain.setTargetAtTime(b?0:1,ctx.currentTime,.05)}
+  function silence(b){muet=b;if(gT)gT.gain.setTargetAtTime(b?0:enreg?.08:1,ctx.currentTime,.05)}
   const cle=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
   let noms=null;
   function banque(v){VOIX=v;noms=new Map(Object.entries(v.noms).map(([k,x])=>[cle(k),x]))}
-  return{silence,get muet(){return muet},demarre,regle,reg,bruit,musique,dis,tais,bouche,banque,
+  return{silence,get muet(){return muet},demarre,regle,reg,bruit,musique,dis,tais,bouche,banque,vocal,micro,
     prenom:n=>{const x=noms&&(noms.get(cle(n))||noms.get(cle(n).split(/[ -]/)[0]));return x?['voix/noms2.mp3',...x]:null},
     ligne:(k,i)=>VOIX&&['voix/lignes2.mp3',...VOIX.lignes[k][i].slice(1)],
     question:(i,rep)=>{if(!VOIX)return null;const p=VOIX.q[i>>5];if(!p)return null;const k=(i&31)*2+(rep?1:0);let o=0;for(let a=0;a<k;a++)o+=p[a];return['voix/q'+String(i>>5).padStart(3,'0')+'.mp3',o,p[k]]},

@@ -18,7 +18,7 @@
 #tliste .tmsg{animation:none;flex:none}
 .tvide{margin:auto;color:#aab6dc;font-weight:600}
 #tfaute{margin:0;color:#ffb3bb;font-weight:600}#tfaute:empty{display:none}
-#trapide{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:none}#trapide::-webkit-scrollbar{display:none}
+#trapide{display:grid;gap:8px;flex:none}#trapide div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}#trapide div::-webkit-scrollbar{display:none}
 #trapide button{flex:none;min-height:44px;padding:4px 14px;border-radius:14px;background:#0a1236;color:#fff;font-weight:700;font-size:15px}
 #trapide .e{font-size:26px;padding:0 9px}
 #tform{display:flex;gap:8px;flex:none}.tmasque{align-self:center;min-height:44px;padding:0 6px;font-size:14px;font-weight:600;color:#aab6dc;text-decoration:underline}#tbulles .tmasque{display:none}
@@ -26,3 +26,15 @@
 #ttexte::placeholder{color:#aab6dc}#ttexte:focus{outline:none;border-color:#f4b73b}
 body.tv #tbulles{right:auto;top:auto;bottom:24px;max-width:42vw}body.tv .tmsg p{font-size:22px}body.tv .gros p{font-size:56px}body.tv .tav{width:56px}
 @media(prefers-reduced-motion:reduce){.tmsg{animation:none}}
+.tmsg p b small{font-weight:600;opacity:.8}
+.tvoc{min-height:40px;padding:4px 14px;border-radius:20px;background:#14205a;color:#fff;font-weight:700;font-size:15px}.tvoc.joue{background:#1c8a4d}
+.tmic{position:relative;flex:none;width:46px;height:46px;border-radius:50%;background:#2f51c9;display:grid;place-items:center}.tmic[hidden]{display:none}
+.tmic svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round}.tmic.rec{background:#e8394a;animation:pouls 1s infinite}.tmic.rec svg{display:none}.tmic b{font-size:20px;font-weight:900;color:#fff}.tmic b:empty{display:none}
+@keyframes pouls{50%{box-shadow:0 0 0 7px #e8394a55}}
+.reacs{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding:8px 3px 3px}.reacs::-webkit-scrollbar{display:none}
+.reacs [data-reac]{flex:none;width:46px;height:46px;border-radius:50%;background:#0a1236c0;font-size:25px;line-height:1}.reacs .hop{animation:hop .3s}@keyframes hop{50%{transform:scale(1.35)}}
+/* les joueurs éliminés qui regardent */
+#yeux{position:fixed;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:6;display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 14px 4px 11px;border-radius:22px;background:#0a1236e6;color:#fff;box-shadow:0 0 0 2px #ffffff3a,0 6px 16px #0008}
+#yeux svg{width:27px;height:27px;fill:none;stroke:#fff;stroke-width:2.2}#yeux b{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}#yeux.hop{animation:hop .35s}
+.gene>#menu{position:absolute;left:14px;top:calc(12px + env(safe-area-inset-top,0px));z-index:2}
+#jeux{padding:4px 16px 4px 13px;margin-left:auto;margin-right:9px;gap:0}#jeux svg,#mj svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;vertical-align:-5px;margin-right:8px}
