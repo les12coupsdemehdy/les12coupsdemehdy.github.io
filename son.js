@@ -14,9 +14,17 @@ const Son=(()=>{
     if(ctx.state!='running')ctx.resume();
     if(attendue&&!cour)musique(attendue); // demandée avant le premier toucher : on la lance maintenant
   }
-  addEventListener('visibilitychange',()=>{if(!ctx)return;document.hidden?ctx.suspend():ctx.resume()});
+  // On sort du jeu puis on revient : l'iPhone laisse souvent le moteur audio coupé, même quand il se dit en marche.
+  // Au retour on essaie de le relancer ; au premier toucher, on le refait à neuf si besoin (toujours sur iPhone).
+  const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1;let casse=false,veille=0;
+  function verifie(){if(!ctx||document.hidden)return;const c=ctx,t=c.currentTime;clearTimeout(veille);veille=setTimeout(()=>{if(ctx==c&&!document.hidden&&(c.state!='running'||c.currentTime<=t))casse=true},700)}
+  function relance(){if(!ctx)return;try{const p=ctx.resume();p&&p.catch&&p.catch(()=>{casse=true})}catch{casse=true}verifie()}
+  function refait(){casse=false;tais();const c=ctx;ctx=null;cour=null;cache.clear();clearTimeout(suite);try{const p=c.close();p&&p.catch&&p.catch(()=>{})}catch{}demarre()}
+  function revient(){if(!ctx)return;if(IOS)casse=true;relance()}
+  addEventListener('visibilitychange',()=>{if(!ctx)return;if(document.hidden){try{const p=ctx.suspend();p&&p.catch&&p.catch(()=>{})}catch{}}else revient()});
+  addEventListener('pageshow',e=>{if(e.persisted)revient()});
   // sur iPhone, le son ne se débloque qu'au relâchement du doigt : on écoute aussi touchend et click
-  for(const x of['touchend','click','keydown'])addEventListener(x,()=>{if(!document.hidden)demarre()},true);
+  for(const x of['touchend','click','keydown'])addEventListener(x,()=>{if(document.hidden)return;if(ctx&&casse)refait();else{demarre();if(ctx&&ctx.state!='running')verifie()}},true);
   function regle(o){Object.assign(reg,o||{});try{localStorage.setItem('12c-son',JSON.stringify(reg))}catch{}
     if(ctx){gV.gain.value=reg.voix*1.5;gS.gain.value=reg.bruits*.8;niveauM(.2)}}
   function niveauM(t=.25){if(!ctx)return;const v=reg.musique*(cour?.voulu=='duel'?(parle?.42:1.05):parle?.28:.75);gM.gain.cancelScheduledValues(ctx.currentTime);gM.gain.setTargetAtTime(v,ctx.currentTime,t/3)}
