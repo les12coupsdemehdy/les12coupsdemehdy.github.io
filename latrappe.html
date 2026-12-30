@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Trappe</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://zblduxtmgeryuvjlaxho.supabase.co wss://zblduxtmgeryuvjlaxho.supabase.co; manifest-src 'self'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="description" content="Un million, des trappes et une seule bonne réponse. Place ton argent, les mauvaises trappes s'ouvrent. Seul, en duel ou entre amis, chacun sur son téléphone.">
+<meta property="og:title" content="La Trappe">
+<meta property="og:description" content="Un million à placer sur les bonnes réponses. Les mauvaises trappes s'ouvrent.">
+<meta property="og:image" content="https://les12coupsdemehdy.github.io/img/latrappe-partage.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#040805">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="La Trappe">
+<link rel="icon" href="img/latrappe-icone-192.png">
+<link rel="apple-touch-icon" href="img/latrappe-icone-180.png">
+<link rel="manifest" href="latrappe.webmanifest">
+<link rel="preload" href="saira.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="latrappe.css?v=1">
+</head>
+<body data-f="accueil">
+<canvas id="plateau3d" aria-hidden="true"></canvas>
+<main id="app"><section class="accueil"><div class="affiche"><img src="img/latrappe-affiche.webp" width="1672" height="941" alt="La Trappe"></div><p class="chargement">Le plateau s'installe…</p><noscript><p>JavaScript est désactivé sur ce téléphone. Réglages, Safari, Avancé, puis active JavaScript.</p></noscript></section></main>
+<div id="pause" hidden></div>
+<div id="voile" hidden></div>
+<div id="hors" role="status">Connexion perdue, on réessaie…</div>
+<script src="secours.js?v=2"></script>
+<script src="lib/supabase.js?v=2"></script>
+<script src="lib/qrcode.js"></script>
+<script src="avatar.js?v=7"></script>
+<script src="latrappe-son.js?v=1"></script>
+<script src="reseau.js?v=8"></script>
+<script src="tchat.js?v=4"></script>
+<script src="latrappe.js?v=1"></script>
+<script src="lib/plateau3d.js?v=1" defer></script>
+</body>
+</html>
