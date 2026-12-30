@@ -5,9 +5,9 @@
 <title>À quoi on joue ?</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Choisis ton jeu : quiz entre amis avec Les 12 coups de Mehdy, un million à garder dans La Trappe, course de billes en 3D avec ROLLZERK, ou pyramide de cartes avec CALIPSO. Gratuit, sur téléphone.">
+<meta name="description" content="Choisis ton jeu : des penaltys en 3D avec PENALZ, quiz entre amis avec Les 12 coups de Mehdy, un million à garder dans La Trappe, course de billes en 3D avec ROLLZERK, ou pyramide de cartes avec CALIPSO. Gratuit, sur téléphone.">
 <meta property="og:title" content="À quoi on joue ?">
-<meta property="og:description" content="Les 12 coups de Mehdy, La Trappe, ROLLZERK, CALIPSO : choisis ton jeu.">
+<meta property="og:description" content="PENALZ, Les 12 coups de Mehdy, La Trappe, ROLLZERK, CALIPSO : choisis ton jeu.">
 <meta property="og:image" content="https://les12coupsdemehdy.github.io/img/rollzerk.jpg">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="img/icone-192.png">
@@ -16,6 +16,7 @@
 @font-face{font-family:Saira;src:url(saira.woff2) format("woff2");font-weight:100 900;font-stretch:50% 125%;font-display:swap}
 @font-face{font-family:Montserrat;src:url(calipso.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:PZ;src:url(pz-800.woff2) format("woff2");font-weight:800;font-display:swap}@font-face{font-family:PZ;src:url(pz-600.woff2) format("woff2");font-weight:600;font-display:swap}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{margin:0;background:#000;color:#fff;font:500 17px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
@@ -57,16 +58,26 @@ main{flex:1;display:flex;flex-direction:column;gap:4px}
 .calipso h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .calipso p{font-weight:700;font-size:18px;max-width:9.5em;text-shadow:0 1px 8px #0b0318}
 .calipso b{font-weight:800;font-size:19px;border-radius:26px;background:radial-gradient(120% 130% at 50% 0,#6a24d8,#32108a 62%,#250a6b);box-shadow:inset 0 0 0 3px #b06bff,0 0 20px #8a2fff99}
+/* PENALZ */
+.penalz{font-family:PZ,sans-serif;background:#1a0d07;min-height:290px}
+.penalz .fond{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:88% 20%}
+.penalz::after{content:"";position:absolute;inset:0;background:linear-gradient(#0b070500 34%,#0b0705d9 88%)}
+.penalz .logo{position:relative;z-index:1;width:min(60vw,260px);height:auto;margin:0 0 4px -8px}
+.penalz h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.penalz p{z-index:1;font-weight:600;font-size:21px;line-height:1.2;max-width:none;text-shadow:0 1px 8px #000}
+.penalz b{z-index:1;font-weight:800;font-size:22px;line-height:1;background:linear-gradient(#ff8a2a,#d9430a);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
 @media(min-width:760px){main{flex-direction:row;flex-wrap:wrap}.jeu{flex:1 1 380px;padding:36px}.jeu p{font-size:22px;max-width:24ch}.coups img{top:9%;height:62%;max-height:none;right:auto;left:50%;transform:translateX(-50%)}.coups p{max-width:24ch}.rollzerk::after{background:linear-gradient(#05070c00 16vw,#05070c 28.1vw)}.calipso .fond{right:0}.calipso .logo{width:340px}header h1{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:759px){.trappe img{top:-38px;height:calc(100% + 20px)}.rollzerk img{top:-26px}}
 @media(min-width:760px){.jeu{flex:1 1 calc(50% - 4px);min-height:46vh}.trappe img{object-position:50% 40%}.trappe::after{height:50%}.jeu{display:grid;grid-template-columns:1fr auto;align-content:end;align-items:center;gap:0 20px;padding:24px 28px}.jeu p,.jeu b{margin:0;align-self:center}.jeu p{max-width:none!important}.coups img{top:7%;height:70%}}
 @media(min-width:760px){.jeu.calipso{display:flex;align-items:flex-start}.jeu.calipso>*{margin-left:0!important;align-self:flex-start}.jeu.calipso p{max-width:11em!important}}
+@media(min-width:760px){.jeu.penalz{flex-basis:100%;min-height:60vh;display:flex;align-items:flex-start}.jeu.penalz>*{align-self:flex-start}.penalz .logo{width:min(31vw,440px);margin:0 0 10px -12px!important}.jeu.penalz p{font-size:28px;margin-bottom:14px}.penalz .fond{object-position:50% 4%}}
 </style>
 </head>
 <body>
 <header><h1>À quoi on joue ?</h1></header>
 <main>
+<a class="jeu penalz" href="penalz.html"><img class="fond" src="img/penalz-heros.webp" alt="" width="1280" height="720"><img class="logo" src="img/penalz-logo.webp" alt="" width="1100" height="430"><h2>PENALZ</h2><p>Duel de penaltys en 3D, en ligne ou entre amis</p><b>Jouer</b></a>
 <a class="jeu coups" href="./"><img src="img/logo.webp" width="900" height="1017" alt=""><h2>Les 12 coups de Mehdy</h2><p>Quiz et duels, chacun sur son téléphone</p><b>Jouer</b></a>
 <a class="jeu trappe" href="latrappe.html"><img src="img/latrappe-panneau.webp" width="1280" height="720" alt=""><h2>La Trappe</h2><p>Un million à garder, les trappes s'ouvrent</p><b>Jouer</b></a>
 <a class="jeu rollzerk" href="rollzerk.html"><img src="img/rollzerk.jpg" width="1280" height="720" alt=""><h2>ROLLZERK</h2><p>Course de billes en 3D, seul ou entre amis</p><b>Jouer</b></a>
