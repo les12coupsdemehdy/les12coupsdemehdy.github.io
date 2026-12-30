@@ -7,17 +7,18 @@ create function jeu.vivants(e jsonb) returns text[] language sql immutable set s
 $$ select coalesce(array_agg(x->>'id' order by o),'{}') from jsonb_array_elements(e->'j') with ordinality t(x,o) where (x->>'vivant')::boolean $$;
 create function jeu.va(p jeu.parties, ph text, ms int) returns jeu.parties language plpgsql set search_path='' as
 $$ begin p.phase:=ph; p.debut:=clock_timestamp(); p.fin:=case when ms is null then null else p.debut+ms*interval '1 millisecond' end; return p; end $$;
-create function jeu.niveau(e jsonb) returns int language sql immutable set search_path='' as
--- on monte d'environ un niveau tous les deux tours de table, plus vite quand des joueurs sortent (5 = expert)
-$$ select greatest(1,least(5,round(1+(n-v)/greatest(1,n-2)*1.5+.55*floor((e->>'nb')::numeric/n))))::int
+create function jeu.niveau(e jsonb) returns int language sql volatile set search_path='' as
+-- la difficulté grimpe un peu à CHAQUE question (un demi-niveau par tour de table), plus vite quand des joueurs sortent.
+-- Entre deux niveaux, on mélange : à 2,3 il y a 70 % de questions de niveau 2 et 30 % de niveau 3. Facile, moyen, corsé, difficile, expert.
+$$ select greatest(1,least(5,floor(1+(n-v)/greatest(1,n-2)*1.5+.5*(e->>'nb')::numeric/n+random())))::int
    from (select jsonb_array_length(e->'j')::numeric n, cardinality(jeu.vivants(e))::numeric v) z $$;
 
 -- choisit une question jamais vue, la montre sans la réponse, et cache la réponse dans "secret"
 create function jeu.pose(p jeu.parties, siege text, niv int, th int default null) returns jeu.parties language plpgsql set search_path='' as $$
-declare n int:=niv; d float8:=random(); c text; r jeu.questions; reps text[]; seen int[]; jun boolean:=coalesce((jeu.j(p.etat,siege)->>'junior')::boolean,false); noel boolean; tour int;
+declare n int:=niv; c text; r jeu.questions; reps text[]; seen int[]; jun boolean:=coalesce((jeu.j(p.etat,siege)->>'junior')::boolean,false); noel boolean; tour int;
 begin
   if jun then n:=case when th is not null then least(n,2) when random()<.75 then 1 else 2 end;
-  elsif th is null then n:=n+case when d<.12 then -1 when d>.9 and niv>1 then 1 else 0 end; end if;
+  end if;
   n:=greatest(1,least(5,n)); noel:=to_char(now(),'MMDD')>='1210' or to_char(now(),'MMDD')<'0107';
   -- ce que n'importe quel joueur de la partie a déjà vu, dans toutes ses parties
   select coalesce(array_agg(distinct x.question),'{}') into seen from jeu.deja x where x.joueur in (select value::uuid from jsonb_each_text(coalesce(p.secret->'proprio','{}')));
@@ -80,7 +81,7 @@ begin
   if cardinality(v)=2 and n>2 then return jeu.finale(p,null); end if;
   for i in 1..n loop t:=(t+1)%n; s:=p.etat->'j'->t->>'id'; exit when s=any(v); end loop;
   p.etat:=p.etat||jsonb_build_object('tour',t,'actif',s,'q',null,'duel',null,'adieu',null,'choix',null,'bonne',null,'ok',null);
-  return jeu.va(p,'tour',case when jeu.j(p.etat,s)->>'etat'='1' then 4400 else 2900 end);
+  return jeu.va(p,'tour',case when jeu.j(p.etat,s)->>'etat'='1' then 1700 else 1500 end);
 end $$;
 
 create function jeu.finale(p jeu.parties, retard text) returns jeu.parties language plpgsql set search_path='' as $$
@@ -93,7 +94,7 @@ begin
 end $$;
 create function jeu.finale_q(p jeu.parties) returns jeu.parties language plpgsql set search_path='' as $$
 declare a text:=p.etat->>'actif'; nf int:=(p.etat->>'nf')::int;
-begin p:=jeu.pose(p,a,least(5,3+nf/5)); p.etat:=p.etat||jsonb_build_object('nf',nf+1);
+begin p:=jeu.pose(p,a,least(5,floor(3+nf/6.0+random())::int)); p.etat:=p.etat||jsonb_build_object('nf',nf+1);
   return jeu.va(p,'question',500+(p.etat->'q'->>'duree')::int+(p.etat->'chronos'->>a)::int); end $$;
 
 -- ---------- seul contre tous ----------
@@ -102,7 +103,7 @@ $$ select coalesce(array_agg(s),'{}') from unnest(jeu.vivants(e)) s where s<>e->
 create function jeu.mur_q(p jeu.parties) returns jeu.parties language plpgsql set search_path='' as $$
 declare n int:=(p.etat->'mur'->>'n')::int;
 begin
-  p:=jeu.pose(p,p.etat->'mur'->>'solo',1+(n*4)/11);
+  p:=jeu.pose(p,p.etat->'mur'->>'solo',floor(1+n*4/11.0+random()*.999)::int);
   p.etat:=jsonb_set(p.etat,'{mur}',(p.etat->'mur')||jsonb_build_object('n',n+1,'joker',null,'seconde',false,'chance',false,'tombes','[]'::jsonb,'solo_pret',false));
   return jeu.va(p,'mur_question',3000+(p.etat->'q'->>'duree')::int+(p.etat->'opt'->>'temps')::int*1000);
 end $$;
@@ -128,7 +129,7 @@ begin
       if not ok and e->>'choix' is not null then p.etat:=jsonb_set(p.etat,array['chronos',a],to_jsonb(greatest(0,(p.etat->'chronos'->>a)::int-5000))); end if;
       return jeu.va(p,'verdict',case when ok then 1300 else 2800 end);
     end if;
-    return jeu.va(p,'verdict',case when jsonb_typeof(e->'duel')='object' then case when ok then 4200 else 3700+(p.secret->>'rep')::int end when ok then 2700 else 3600+(p.secret->>'rep')::int end);
+    return jeu.va(p,'verdict',case when jsonb_typeof(e->'duel')='object' then case when ok then 4200 else 3700+(p.secret->>'rep')::int end when ok then 2100 else 3600+(p.secret->>'rep')::int end);
   when 'verdict' then
     ok:=(e->>'ok')::boolean;
     if coalesce((e->>'finale')::boolean,false) then
@@ -144,7 +145,7 @@ begin
     if ok then return jeu.prochain(p); end if;
     t:=case when e->'opt'->>'rythme'='rapide' then 2 else (jeu.j(e,a)->>'etat')::int+1 end;
     p.etat:=jeu.mj(e,a,jsonb_build_object('etat',t))||'{"q":null}';
-    return case when t=1 then jeu.va(p,'orange',3400) else jeu.va(p,'rouge',4700) end;
+    return case when t=1 then jeu.va(p,'orange',2900) else jeu.va(p,'rouge',4700) end;
   when 'rouge' then
     if cardinality(jeu.vivants(e))=2 then return jeu.finale(p,a); end if;
     p.etat:=e||jsonb_build_object('duel',jsonb_build_object('de',a)); return jeu.va(p,'adversaire',25000);
@@ -162,9 +163,10 @@ begin
   when 'duel_intro' then p:=jeu.pose(p,a,jeu.niveau(e),(e->'duel'->>'theme')::int);
     return jeu.va(p,'question',500+(p.etat->'q'->>'duree')::int+greatest(20,(e->'opt'->>'temps')::int)*1000);
   when 'sortie' then
-    foreach s in array jeu.vivants(e) loop p.etat:=jeu.mj(p.etat,s,'{"etat":0}'); end loop; p.etat:=p.etat||'{"duel":null,"adieu":null}';
+    -- chacun garde sa couleur : un orange reste orange. Seul un rouge qui a gagné son duel redescend à l'orange.
+    foreach s in array jeu.vivants(e) loop if (jeu.j(p.etat,s)->>'etat')::int>1 then p.etat:=jeu.mj(p.etat,s,'{"etat":1}'); end if; end loop; p.etat:=p.etat||'{"duel":null,"adieu":null}';
     if cardinality(jeu.vivants(p.etat))=2 then return jeu.finale(p,null); end if;
-    return jeu.va(p,'niveau',4700);
+    return jeu.prochain(p);
   when 'finale_intro' then return jeu.finale_q(p);
   when 'zero' then v:=jeu.vivants(e); return jeu.termine(p,v[1]);
   -- seul contre tous

@@ -2,7 +2,7 @@
 const EnLigne=h=>{
   let d={n:0,visible:false,l:[],o:[],i:null},dernier=0,occupe=false,vues=new Set(),sig='';
   const $=s=>document.querySelector(s);
-  const mode=m=>m=='mur'?'Seul contre tous':'Les 12 coups';
+  const mode=m=>m=='mur'?'Seul contre tous':m=='trappe'?'La Trappe':'Les 12 coups';
   const texte=n=>n?n+(n>1?' joueurs connectés':' joueur connecté'):'Voir qui est connecté';
   async function lis(montre){
     if(occupe&&montre==null)return;occupe=true;dernier=Date.now();

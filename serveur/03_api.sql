@@ -172,7 +172,7 @@ begin
       if coalesce((e->>'finale')::boolean,false) then
         t:=greatest(0,floor(extract(epoch from clock_timestamp()-p.debut)*1000)-500-(e->'q'->>'duree')::int);
         p.etat:=jsonb_set(p.etat,array['chronos',s],to_jsonb(greatest(0,(e->'chronos'->>s)::int-t))); p.phase:='suspense'; p:=jeu.suite(p);
-      else p:=jeu.va(p,'suspense',case when jsonb_typeof(e->'duel')='object' then 3000 else 1100 end); end if;
+      else p:=jeu.va(p,'suspense',case when jsonb_typeof(e->'duel')='object' then 3000 else 700 end); end if;
       p:=jeu.garde(p);
     elsif p.phase='mur_question' and not (p.secret->'reponses' ? s) and p_a->>'q'=e->'q'->>'id' and not (s=e->'mur'->>'solo' and coalesce(p.secret->'prive'->'masque','[]') @> to_jsonb(c)) then
       p.secret:=jsonb_set(p.secret,array['reponses',s],jsonb_build_object('c',c,'t',greatest(0,floor(extract(epoch from clock_timestamp()-p.debut)*1000))));
