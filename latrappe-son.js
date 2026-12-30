@@ -19,6 +19,8 @@ const Son=(()=>{
   // Au retour on essaie de le relancer ; au premier toucher, on le refait à neuf si besoin (toujours sur iPhone).
   const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1;let casse=false,veille=0;
   function verifie(){if(!ctx||document.hidden)return;const c=ctx,t=c.currentTime;clearTimeout(veille);veille=setTimeout(()=>{if(ctx==c&&!document.hidden&&(c.state!='running'||c.currentTime<=t))casse=true},700)}
+  // une ronde toutes les 4 secondes : si le moteur s'est arrêté sans prévenir (appel, Siri, autre appli), le prochain toucher le refait
+  setInterval(()=>{if(ctx&&!casse&&!document.hidden)verifie()},4000);
   function relance(){if(!ctx)return;try{const p=ctx.resume();p&&p.catch&&p.catch(()=>{casse=true})}catch{casse=true}verifie()}
   function refait(){casse=false;tais();const c=ctx;ctx=null;cour=null;cache.clear();clearTimeout(suite);try{const p=c.close();p&&p.catch&&p.catch(()=>{})}catch{}demarre()}
   function revient(){if(!ctx)return;if(IOS)casse=true;relance()}

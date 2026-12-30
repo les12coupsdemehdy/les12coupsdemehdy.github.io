@@ -18,6 +18,8 @@ const Son=(()=>{
   // Au retour on essaie de le relancer ; au premier toucher, on le refait à neuf si besoin (toujours sur iPhone).
   const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1;let casse=false,veille=0;
   function verifie(){if(!ctx||document.hidden)return;const c=ctx,t=c.currentTime;clearTimeout(veille);veille=setTimeout(()=>{if(ctx==c&&!document.hidden&&(c.state!='running'||c.currentTime<=t))casse=true},700)}
+  // une ronde toutes les 4 secondes : si le moteur s'est arrêté sans prévenir (appel, Siri, autre appli), le prochain toucher le refait
+  setInterval(()=>{if(ctx&&!casse&&!document.hidden)verifie()},4000);
   function relance(){if(!ctx)return;try{const p=ctx.resume();p&&p.catch&&p.catch(()=>{casse=true})}catch{casse=true}verifie()}
   function refait(){casse=false;tais();const c=ctx;ctx=null;cour=null;cache.clear();clearTimeout(suite);try{const p=c.close();p&&p.catch&&p.catch(()=>{})}catch{}demarre()}
   function revient(){if(!ctx)return;if(IOS)casse=true;relance()}
@@ -47,6 +49,7 @@ const Son=(()=>{
     try{const b=await Promise.race([tampon(titre),new Promise((_,ko)=>setTimeout(ko,9000))]);if(cour!=moi)return;
       const s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;s.loop=!court;if(s.loop&&duree[titre]){s.loopStart=.1;s.loopEnd=.1+duree[titre]}
       g.gain.value=0;g.gain.setTargetAtTime(pre?1.9:1,ctx.currentTime,court?.01:.3);s.connect(g).connect(gM);s.start(0,s.loop&&duree[titre]?.1:0);moi.s=s;moi.g=g;
+      if(n=='roue')s.onended=()=>{if(cour==moi){moi.voulu='';musique(n)}}; // la musique de la roue repart si la roue dure plus longtemps qu'elle
       for(const k of Object.values(LISTES).flat())if(k!=titre)cache.delete(k); // garde la mémoire légère sur téléphone
       if(LISTES[n]?.length>1&&n!='duel')suite=setTimeout(()=>{if(cour==moi){moi.voulu='';musique(n)}},court?b.duration*1000-150:duree[titre]*2000-600);moi.titre=titre;niveauM();if(n=='playlist')prevois()}
     catch{if(cour!=moi)return;cour=null;cache.delete(titre);setTimeout(()=>{if(attendue==n&&!cour)musique(n)},1200)} // morceau pas arrivé : on en essaie un autre

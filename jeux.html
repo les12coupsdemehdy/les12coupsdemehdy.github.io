@@ -5,16 +5,16 @@
 <title>À quoi on joue ?</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="description" content="Choisis ton jeu : quiz entre amis avec Les 12 coups de Mehdy, un million à garder dans La Trappe, course de billes en 3D avec ROLLZERK, ou pyramide de cartes avec ZIGU. Gratuit, sur téléphone.">
+<meta name="description" content="Choisis ton jeu : quiz entre amis avec Les 12 coups de Mehdy, un million à garder dans La Trappe, course de billes en 3D avec ROLLZERK, ou pyramide de cartes avec CALIPSO. Gratuit, sur téléphone.">
 <meta property="og:title" content="À quoi on joue ?">
-<meta property="og:description" content="Les 12 coups de Mehdy, La Trappe, ROLLZERK, ZIGU : choisis ton jeu.">
+<meta property="og:description" content="Les 12 coups de Mehdy, La Trappe, ROLLZERK, CALIPSO : choisis ton jeu.">
 <meta property="og:image" content="https://les12coupsdemehdy.github.io/img/rollzerk.jpg">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="img/icone-192.png">
 <style>
 /* L'écran de choix est neutre (noir, blanc, police du téléphone). Chaque panneau porte la DA de son jeu. */
 @font-face{font-family:Saira;src:url(saira.woff2) format("woff2");font-weight:100 900;font-stretch:50% 125%;font-display:swap}
-@font-face{font-family:Bricolage;src:url(zigu.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:Montserrat;src:url(calipso.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -50,17 +50,18 @@ main{flex:1;display:flex;flex-direction:column;gap:4px}
 .trappe p,.trappe b{position:relative;z-index:1}.trappe p{font-weight:600;font-size:18px;max-width:none}
 .trappe b{font-weight:800;font-stretch:112%;font-size:18px;background:#39ff5a;color:#03180a;border-radius:0;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
 .trappe h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-/* ZIGU */
-.zigu{font-family:Bricolage,sans-serif;background:#ffb52e;color:#2a1116}
-.zigu img{position:absolute;left:0;top:0;height:100%;width:100%;object-fit:cover;object-position:78% 40%}
-.zigu svg{position:relative;width:min(34vw,170px);height:auto;fill:#2a1116;margin-bottom:12px}
-.zigu h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.zigu p{font-weight:700;font-size:18px;max-width:9.5em}
-.zigu b{font-weight:800;font-size:19px;border-radius:13px;background:#2a1116;color:#fbecd0}
-@media(min-width:760px){main{flex-direction:row;flex-wrap:wrap}.jeu{flex:1 1 380px;padding:36px}.jeu p{font-size:22px;max-width:24ch}.coups img{top:9%;height:62%;max-height:none;right:auto;left:50%;transform:translateX(-50%)}.coups p{max-width:24ch}.rollzerk::after{background:linear-gradient(#05070c00 16vw,#05070c 28.1vw)}.zigu{background:#c97f3d}.zigu img{height:66%;object-position:70% 50%}.zigu p{max-width:none}header h1{font-size:28px}}
+/* CALIPSO */
+.calipso{font-family:Montserrat,sans-serif;background:#0b0318;min-height:270px}
+.calipso .fond{position:absolute;right:-34px;top:0;height:100%;width:auto;aspect-ratio:1000/1080;object-fit:cover;-webkit-mask-image:linear-gradient(90deg,#0000,#000 34%);mask-image:linear-gradient(90deg,#0000,#000 34%)}
+.calipso .logo{position:relative;width:min(56vw,250px);height:auto;margin:0 0 8px -12px}
+.calipso h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.calipso p{font-weight:700;font-size:18px;max-width:9.5em;text-shadow:0 1px 8px #0b0318}
+.calipso b{font-weight:800;font-size:19px;border-radius:26px;background:radial-gradient(120% 130% at 50% 0,#6a24d8,#32108a 62%,#250a6b);box-shadow:inset 0 0 0 3px #b06bff,0 0 20px #8a2fff99}
+@media(min-width:760px){main{flex-direction:row;flex-wrap:wrap}.jeu{flex:1 1 380px;padding:36px}.jeu p{font-size:22px;max-width:24ch}.coups img{top:9%;height:62%;max-height:none;right:auto;left:50%;transform:translateX(-50%)}.coups p{max-width:24ch}.rollzerk::after{background:linear-gradient(#05070c00 16vw,#05070c 28.1vw)}.calipso .fond{right:0}.calipso .logo{width:340px}header h1{font-size:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 @media(max-width:759px){.trappe img{top:-38px;height:calc(100% + 20px)}.rollzerk img{top:-26px}}
-@media(min-width:760px){.jeu{flex:1 1 calc(50% - 4px);min-height:46vh}.trappe img{object-position:50% 40%}.trappe::after{height:50%}.jeu{display:grid;grid-template-columns:1fr auto;align-content:end;align-items:center;gap:0 20px;padding:24px 28px}.jeu p,.jeu b{margin:0;align-self:center}.jeu p{max-width:none!important}.zigu svg{grid-column:1/-1}.coups img{top:7%;height:70%}.zigu img{height:74%}}
+@media(min-width:760px){.jeu{flex:1 1 calc(50% - 4px);min-height:46vh}.trappe img{object-position:50% 40%}.trappe::after{height:50%}.jeu{display:grid;grid-template-columns:1fr auto;align-content:end;align-items:center;gap:0 20px;padding:24px 28px}.jeu p,.jeu b{margin:0;align-self:center}.jeu p{max-width:none!important}.coups img{top:7%;height:70%}}
+@media(min-width:760px){.jeu.calipso{display:flex;align-items:flex-start}.jeu.calipso>*{margin-left:0!important;align-self:flex-start}.jeu.calipso p{max-width:11em!important}}
 </style>
 </head>
 <body>
@@ -69,7 +70,7 @@ main{flex:1;display:flex;flex-direction:column;gap:4px}
 <a class="jeu coups" href="./"><img src="img/logo.webp" width="900" height="1017" alt=""><h2>Les 12 coups de Mehdy</h2><p>Quiz et duels, chacun sur son téléphone</p><b>Jouer</b></a>
 <a class="jeu trappe" href="latrappe.html"><img src="img/latrappe-panneau.webp" width="1280" height="720" alt=""><h2>La Trappe</h2><p>Un million à garder, les trappes s'ouvrent</p><b>Jouer</b></a>
 <a class="jeu rollzerk" href="rollzerk.html"><img src="img/rollzerk.jpg" width="1280" height="720" alt=""><h2>ROLLZERK</h2><p>Course de billes en 3D, seul ou entre amis</p><b>Jouer</b></a>
-<a class="jeu zigu" href="zigu.html"><img src="img/zigu-panneau.webp" width="1200" height="800" alt=""><h2>ZIGU</h2><svg viewBox="0 0 38.8 10" aria-hidden="true"><path d="M0 0h10v4H7v2H4v2h6v2H0V6h3V4h3V2H0zM11.6 0h4v10h-4zM17.2 0h10v2h-6v6h2V4h4v6h-10zM28.8 0h4v8h2V0h4v10h-10z"/></svg><p>Bâtis ta pyramide de cartes</p><b>Jouer</b></a>
+<a class="jeu calipso" href="calipso.html"><img class="fond" src="img/calipso-heros.webp" alt=""><img class="logo" src="img/calipso-logo.webp" alt="" width="1100" height="503"><h2>CALIPSO</h2><p>Bâtis ta pyramide de cartes, contre l'ordi ou tes amis</p><b>Jouer</b></a>
 </main>
 </body>
 </html>
