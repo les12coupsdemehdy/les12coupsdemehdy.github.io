@@ -55,8 +55,10 @@ export class Engine {
     if (sim && !this.paused) {
       if (!sim.started) { this.count -= dt; const c = Math.ceil(this.count); if (c !== this.lastBeep && c <= 3 && c >= 1) { this.lastBeep = c; snd.beep(440); this.onCount?.(c); } if (this.count <= 0) { sim.started = true; snd.beep(880, .5); this.onCount?.(0); } }
       else { this.acc = Math.min(this.acc + dt * this.speed, .12 * this.speed); while (this.acc >= STEP) { if (this.opt.defi) { const m = sim.m[0], n = this.opt.defi.n++; if (n % PAS === 0 && !m.done) { const c = this.opt.defi.lit(); this.opt.defi.log.push(c); applique(m, c); } } sim.step(); this.acc -= STEP; } }
-      for (const h of sim.hits) { const d = v1.set(h.m.px, h.m.py, h.m.pz).distanceTo(this.cam.position); if (d < 28 && !this.opt.demo) snd.click(h.v * (1 - d / 28)); } sim.hits.length = 0;
+      for (const h of sim.hits) { const d = v1.set(h.m.px, h.m.py, h.m.pz).distanceTo(this.cam.position); if (d < 28 && !this.opt.demo) h.b ? snd.boing(1 - d / 28) : snd.click(h.v * (1 - d / 28)); } sim.hits.length = 0;
       for (const n of sim.news) this.onNews?.(n); sim.news.length = 0;
+      const mo = this.me; if (mo && mo.tb > mo.te) { if (mo.tb > mo.te + .6 && !this.opt.demo) snd.turbo(); mo.te = mo.tb; }
+      if (!this.opt.demo && mo) snd.allure((this.tr.closed ? sim.laps > 1 && mo.lap === sim.laps - 1 : mo.prog > sim.goal * .8) && !mo.done ? 1.045 : 1);
       if (sim.over && !this.ended) { this.ended = true; sim.rankAll(); this.onEnd?.(sim); }
     }
     if (sim) sim.m.forEach((m, i) => { const o = this.marbles[i]; o.visible = !(m.hold > 0); o.position.set(m.px, m.py, m.pz); if (this.paused) return; const w = Math.hypot(m.wx, m.wy, m.wz); if (w > .01 && sim.started) { qd.setFromAxisAngle(v1.set(m.wx / w, m.wy / w, m.wz / w), Math.min(w * dt * this.speed, 1.2)); o.quaternion.premultiply(qd); } });

@@ -1,7 +1,7 @@
 // ROLLZERK — défi : même piste, même grille, mêmes bots pour tout le monde. Le serveur rejoue la course à partir des touches.
 import { buildTrack, validTrack } from './track.js';
 import { Sim } from './physics.js';
-export const PAS = 4, MAXT = 160;           // touches lues 60 fois par seconde ; durée maximale classée, en secondes
+export const PAS = 4, MAXT = 240;           // touches lues 60 fois par seconde ; durée maximale classée, en secondes
 export const applique = (m, c) => { const k = m.ctl; if (m.done) return; k.st = (c & 2 ? 1 : 0) - (c & 1 ? 1 : 0); k.bo = c & 4 ? 1 : 0; k.br = c & 8 ? 1 : 0; };
 export const compresse = a => { let o = '', i = 0; while (i < a.length) { let n = 1; while (i + n < a.length && a[i + n] === a[i]) n++; o += (o && ',') + a[i].toString(16) + n.toString(36); i += n; } return o; };
 export function decompresse(s) { if (typeof s !== 'string' || s.length > 60000 || !/^[0-9a-f][0-9a-z]{1,4}(,[0-9a-f][0-9a-z]{1,4})*$/.test(s)) return null; const o = []; for (const x of s.split(',')) { const c = parseInt(x[0], 16), n = parseInt(x.slice(1), 36); if (!(n > 0) || o.length + n > MAXT * 60) return null; for (let i = 0; i < n; i++) o.push(c); } return o; }

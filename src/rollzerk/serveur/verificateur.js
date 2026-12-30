@@ -9,7 +9,7 @@ Deno.serve(async req => {
   try {
     const brut = await req.text(); if (brut.length > 41000) return non('Course trop longue.', 413); let b; try { b = JSON.parse(brut); } catch { return non('requete', 400); }
     if (typeof b?.jeton !== 'string' || !/^[0-9a-f]{64}$/i.test(b.jeton) || typeof b.id !== 'string' || !/^[0-9a-f-]{36}$/i.test(b.id) || typeof b.touches !== 'string') return non('requete', 400);
-    const p = await rpc('rz_prendre', { p_jeton: b.jeton, p_id: b.id }); if (p.erreur) return non(p.erreur, 409);
+    const p = await rpc('rz_prendre', { p_jeton: b.jeton, p_id: b.id, p_v: 2 }); if (p.erreur) return non(p.erreur, 409);
     const [world, format, style, v] = p.piste.split('-'), r = rejoue({ piste: { world, format, style, variant: +v }, tours: p.tours, graine: +p.graine, billes: p.billes }, b.touches);
     if (!r.ok) return non('Course refusée : ' + r.raison + '.', 422); if (p.reel < r.temps || p.reel > 1800) return non('Course refusée : durée incohérente.', 422);
     return dit(await rpc('rz_valider', { p_id: b.id, p_temps: r.temps, p_tour: r.meilleurTour, p_place: r.place }));

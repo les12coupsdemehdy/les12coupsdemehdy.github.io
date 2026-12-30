@@ -1,6 +1,8 @@
 // ROLLZERK — classement mondial. La clé ci-dessous est la clé publique de Supabase, prévue pour être visible :
 // elle n'ouvre aucune table. Les temps sont recalculés par le serveur, le jeu ne peut pas en inventer.
 const LOCAL = location.hostname === 'localhost', BASE = LOCAL ? location.origin : 'https://zblduxtmgeryuvjlaxho.supabase.co';
+// version des pistes : à augmenter si la physique ou les tracés changent, sinon les temps ne sont plus comparables
+export const V = 2;
 const CLE = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpibGR1eHRtZ2VyeXV2amxheGhvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNTEwOTEsImV4cCI6MjExMzcyNzA5MX0.uCvp7FIp_hQIgkkR6R8pFiSMVHaaQsF_2aTm3roemcs';
 const ls = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* navigation privée */ } } };
 // Même compte que le quiz : sa session est lue, jamais modifiée. « non » = déconnecté ici volontairement.
@@ -15,5 +17,5 @@ export async function qui() { if (!jeton()) return profil = null; const r = awai
 const garde = r => { if (r.jeton) { mien = r.jeton; ls.set('rz.jeton', mien); profil = r.profil; } return r; };
 export const ouvre = async (p, m) => garde(await rpc('compte_ouvrir', { p_pseudo: p, p_passe: m })), cree = async (p, m) => garde(await rpc('compte_creer', { p_pseudo: p, p_passe: m }));
 export function sors() { if (mien && mien !== 'non') rpc('compte_fermer', { p_jeton: mien }); mien = 'non'; ls.set('rz.jeton', mien); profil = null; }
-export const defi = () => rpc('rz_defi'), liste = (quoi, piste = null) => rpc('rz_classement', { p_quoi: quoi, p_piste: piste, p_jeton: jeton() });
-export const depart = o => rpc('rz_depart', { p_jeton: jeton(), ...o }, 6000), envoie = (id, touches) => poste('/functions/v1/rollzerk-score', { jeton: jeton(), id, touches }, 25000);
+export const defi = () => rpc('rz_defi', { p_v: V }), liste = (quoi, piste = null) => rpc('rz_classement', { p_quoi: quoi, p_piste: piste, p_jeton: jeton(), p_v: V });
+export const depart = o => rpc('rz_depart', { p_jeton: jeton(), p_v: V, ...o }, 6000), envoie = (id, touches) => poste('/functions/v1/rollzerk-score2', { jeton: jeton(), id, touches }, 25000);

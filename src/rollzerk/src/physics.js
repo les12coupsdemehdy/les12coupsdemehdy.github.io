@@ -3,6 +3,7 @@ import { hyp, sin, cos } from './dmath.js';
 import { R, FILLET, WALL, LID, rng } from './track.js';
 const DT = 1 / 240, I = .4 * R * R, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 export const STEP = DT;
+const SV = [0, 0, 0];
 
 export class Sim {
   constructor(track, list, { laps = 1, seed = 1, bots = true } = {}) {
@@ -12,7 +13,7 @@ export class Sim {
     this.m = list.map((e, i) => {
       const slot = order[i], row = slot >> 2, col = slot % 4, s = track.lineS - 1.6 - row * 1.25, k = track.idx(s), q = track.S[k], x = (col - 1.5) * 1.3 + (row % 2 ? .22 : -.22);
       const m = { ...e, id: i, i: k, px: 0, py: 0, pz: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0, x, y: R, prog: s - track.lineS, lastS: s, lap: 0, lapT: 0, bestLap: 0, done: 0, rank: slot + 1, air: 0, out: 0, stuck: 0, maxP: -99, top: 0,
-        boost: 1, ctl: { st: 0, bo: 0, br: 0 }, skill: .75 + this.rand() * .25, line: (this.rand() - .5) * 2, ph: this.rand() * 9, nb: 3 + this.rand() * 6, bt: 0, contact: 0, falls: 0 };
+        boost: 1, ctl: { st: 0, bo: 0, br: 0 }, skill: .75 + this.rand() * .25, line: (this.rand() - .5) * 2, ph: this.rand() * 9, nb: 3 + this.rand() * 6, bt: 0, contact: 0, falls: 0, tb: 0, te: 0, vt: 0, bo: 0, ghost: 0, hold: 0, rankT: 0 };
       this.place(m, q, x, R); return m;
     });
     this.rankAll();
@@ -24,7 +25,7 @@ export class Sim {
     m.i = i; const q = S[i]; this.place(m, q, (this.rand() - .5) * 2, R + .5); m.vx = q.t[0]*4; m.vy = q.t[1]*4; m.vz = q.t[2]*4; m.wx = m.wy = m.wz = 0; m.out = 0; m.stuck = 0; m.falls++; m.ghost = 1;
   }
   step() {
-    if (!this.started) return; const { S, M, closed, L, world, obs, lineS } = this.tr, g = world.g, mu = world.mu, ms = this.m; this.time += DT; const t = this.time;
+    if (!this.started) return; const { S, M, closed, L, world, near } = this.tr, g = world.g, mu = world.mu, ms = this.m; this.time += DT; const t = this.time;
     for (const m of ms) {
       if (m.ghost > 0) m.ghost -= DT;
       if (m.hold > 0) { m.hold -= DT; if (m.hold <= 0) this.respawn(m); continue; }
@@ -45,6 +46,7 @@ export class Sim {
       if (k.st) { const a = k.st * (con ? 9.5 : 3) * DT; m.vx += bx*a; m.vy += by*a; m.vz += bz*a; }
       if (k.bo && m.boost > 0 && !m.done) { const a = 8.5*DT; m.vx += tx*a; m.vy += ty*a; m.vz += tz*a; m.boost -= DT/2.2; m.bo = 1; } else { m.boost = Math.min(1, m.boost + DT/9); m.bo = 0; }
       if (k.br && con && vt > 1.5) { const a = 11*DT; m.vx -= tx*a; m.vy -= ty*a; m.vz -= tz*a; }
+      if (m.stuck > .9 && !m.done && vt < 3) { const a = 5.5*DT, b = 7*sin(t*2.6+m.ph)*DT; m.vx += tx*a+bx*b; m.vy += ty*a+by*b; m.vz += tz*a+bz*b; } // coup de pouce si une bille reste coincée
       if (q.dv && vt < q.dv && y < 1.3) { const a = Math.min(q.da*DT, q.dv - vt); m.vx += tx*a; m.vy += ty*a; m.vz += tz*a; }
       const sp = hyp(m.vx,m.vy,m.vz), drag = .0062*sp*DT + (con ? .12*DT/(sp+.3) : 0) + (m.done && !closed ? 1.6*DT : 0), kd = Math.max(0, 1-drag); m.vx*=kd; m.vy*=kd; m.vz*=kd;
       m.px += m.vx*DT; m.py += m.vy*DT; m.pz += m.vz*DT;
@@ -59,7 +61,7 @@ export class Sim {
       }
       if (!closed && i >= M-2 && d > 0) this.hit(m, -tx, -ty, -tz, .02, .2);
       // --- obstacles
-      for (const o of obs) { const di = i-o.i; if (di > 14 || di < -14) continue; this.obstacle(m, o, S[o.i], t); }
+      const pr = near[i]; if (pr !== null) for (let p = 0; p < pr.length; p++) this.obstacle(m, pr[p], S[pr[p].i], t);
       // --- sorties de piste
       if (y < -1.4 || (ax > w+.5 && y < WALL) || y > 14) { m.out += DT; if (m.out > .9) { m.hold = .5; this.news.push({ k: 'chute', m }); } } else m.out = 0;
       if (m.prog > m.maxP + .8) { m.maxP = m.prog; m.stuck = 0; } else if (!m.done) { m.stuck += DT; if (m.stuck > 4.5) { this.respawn(m); m.maxP = m.prog; } }
@@ -90,15 +92,21 @@ export class Sim {
     if (s > 1e-6) { const jt = Math.min(mu*Math.max(j, .02), s*2/7); cx*=jt/s; cy*=jt/s; cz*=jt/s; m.vx-=cx; m.vy-=cy; m.vz-=cz; const c = R/I; m.wx += c*(ny*cz-nz*cy); m.wy += c*(nz*cx-nx*cz); m.wz += c*(nx*cy-ny*cx); }
   }
   obstacle(m, o, q, t) {
-    const dx = m.px-q.x, dy = m.py-q.y, dz = m.pz-q.z, u = dx*q.t[0]+dy*q.t[1]+dz*q.t[2], v = dx*q.b[0]+dy*q.b[1]+dz*q.b[2], h = dx*q.n[0]+dy*q.n[1]+dz*q.n[2];
-    const push = (a, b, c, pen, sv) => { const l = hyp(a,b,c) || 1; a/=l; b/=l; c/=l; this.hit(m, q.t[0]*a+q.b[0]*b+q.n[0]*c, q.t[1]*a+q.b[1]*b+q.n[1]*c, q.t[2]*a+q.b[2]*b+q.n[2]*c, pen, .2, sv && [0,1,2].map(i => q.t[i]*sv[0]+q.b[i]*sv[1])); };
+    const dx = m.px-q.x, dy = m.py-q.y, dz = m.pz-q.z, u = dx*q.t[0]+dy*q.t[1]+dz*q.t[2]; if (u > o.reach || u < -o.reach) return; const v = dx*q.b[0]+dy*q.b[1]+dz*q.b[2], h = dx*q.n[0]+dy*q.n[1]+dz*q.n[2];
+    if (o.k === 't' || o.k === 'z') { // zones au sol : turbo ou boue
+      if (u < 0 || u > o.len || h > 1.1 || v-o.x > o.hw || o.x-v > o.hw || m.done) return; const V = m.vx*q.t[0]+m.vy*q.t[1]+m.vz*q.t[2];
+      if (o.k === 't') { m.tb = t; if (V < 17) { const a = Math.min(34*DT, 17-V); m.vx += q.t[0]*a; m.vy += q.t[1]*a; m.vz += q.t[2]*a; } } else if (V > 4.5) { const a = 1-1.9*DT; m.vx *= a; m.vy *= a; m.vz *= a; } return; }
+    const push = (a, b, c, pen, su, sb) => { const l = hyp(a,b,c) || 1; a/=l; b/=l; c/=l; if (su !== undefined) { SV[0] = q.t[0]*su+q.b[0]*sb; SV[1] = q.t[1]*su+q.b[1]*sb; SV[2] = q.t[2]*su+q.b[2]*sb; } this.hit(m, q.t[0]*a+q.b[0]*b+q.n[0]*c, q.t[1]*a+q.b[1]*b+q.n[1]*c, q.t[2]*a+q.b[2]*b+q.n[2]*c, pen, .2, su !== undefined ? SV : undefined); };
     if (o.k === 'q') { if (h > 1.5) return; const a = u, b = v-o.x, d = hyp(a,b), p = o.r+R-d; if (p > 0) push(a, b, 0, p); }
-    else if (o.k === 'm') { if (h > 1.2) return; const an = o.ph+o.w*t, c = cos(an), s = sin(an), l = clamp(u*c+v*s, -o.len, o.len), a = u-l*c, b = v-l*s, d = hyp(a,b), p = o.r+R-d; if (p > 0) push(a, b, 0, p, [-s*l*o.w, c*l*o.w]); }
-    else { const x = o.amp*sin(o.ph+o.w*t), vx = o.amp*o.w*cos(o.ph+o.w*t), a = u, b = v-x, c = h-.75, d = hyp(a,b,c), p = o.r+R-d; if (p > 0) push(a, b, Math.max(0, c), p, [0, vx]); }
+    else if (o.k === 'b') { if (h > 1.4) return; const a = u, b = v-o.x, d = hyp(a,b), p = o.r+R-d; if (p > 0) { push(a, b, 0, p); const k = 3.6/(d || 1), ka = a*k*(a < 0 ? .12 : 1), kb = b*k; m.vx += q.t[0]*ka+q.b[0]*kb; m.vy += q.t[1]*ka+q.b[1]*kb; m.vz += q.t[2]*ka+q.b[2]*kb; o.fl = t; if (this.hits.length < 12) this.hits.push({ v: 6, m, b: 1 }); } }
+    else if (o.k === 'm') { if (h > 1.2) return; const an = o.ph+o.w*t, c = cos(an), s = sin(an), vv = v-o.x, l = clamp(u*c+vv*s, -o.len, o.len), a = u-l*c, b = vv-l*s, d = hyp(a,b), p = o.r+R-d; if (p > 0) push(a, b, 0, p, -s*l*o.w, c*l*o.w); }
+    else { const x = o.amp*sin(o.ph+o.w*t), vx = o.amp*o.w*cos(o.ph+o.w*t), a = u, b = v-x, c = h-.75, d = hyp(a,b,c), p = o.r+R-d; if (p > 0) push(a, b, Math.max(0, c), p, 0, vx); }
   }
   drive(m, w, vt, s) { // pilote automatique : trajectoire + évitement
     if ((m.bt -= DT) > 0) return; m.bt = .06; const { S, M, closed, idx, L } = this.tr; let a = s + 4 + vt*.35; if (closed) a %= L; const q = S[Math.min(idx(a), M-1)];
     let goal = clamp(q.k*9, -.62, .62)*(w-R)*m.skill + m.line*.8 + sin(this.time*.7+m.ph)*.5;
+    // les bons bots visent les turbos et évitent la boue
+    if (m.skill > .84) { const pr = this.tr.near[(m.i + 12) % M]; if (pr) for (const o of pr) { const e = o.i-m.i; if (e < 1 || e > 24) continue; if (o.k === 't') goal = o.x; else if (o.k === 'z' && Math.abs(o.x-goal) < o.hw+.3) goal = o.x > 0 ? o.x-1.5 : o.x+1.5; else if (o.fixe) goal = o.x > 0 ? -.9 : .9; } }
     for (const o of this.m) if (o !== m) { const d = o.prog-m.prog; if (d > 0 && d < 2.6 && Math.abs(o.x-m.x) < .95) goal += m.x >= o.x ? 1.3 : -1.3; }
     const vx = m.vx*S[m.i].b[0]+m.vy*S[m.i].b[1]+m.vz*S[m.i].b[2]; m.ctl.st = clamp(((clamp(goal, -(w-.7), w-.7)-m.x)*1.3 - vx*.75), -1, 1)*m.skill;
     m.nb -= .06; if (m.nb < 0 && Math.abs(q.k) < .03) { m.ctl.bo = 1; if (m.boost < .15) { m.ctl.bo = 0; m.nb = 5+this.rand()*8; } } else m.ctl.bo = 0;
