@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>À quoi on joue ?</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Choisis ton jeu : quiz entre amis avec Les 12 coups de Mehdy, ou course de billes en 3D avec ROLLZERK. Gratuit, sur téléphone.">
+<meta property="og:title" content="À quoi on joue ?">
+<meta property="og:description" content="Les 12 coups de Mehdy, ROLLZERK : choisis ton jeu.">
+<meta property="og:image" content="https://les12coupsdemehdy.github.io/img/rollzerk.jpg">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="img/icone-192.png">
+<style>
+/* L'écran de choix est neutre (noir, blanc, police du téléphone). Chaque panneau porte la DA de son jeu. */
+@font-face{font-family:Outfit;src:url(outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:#000;color:#fff;font:500 17px/1.35 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+header{padding:calc(12px + env(safe-area-inset-top,0px)) 20px 12px}
+header h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.01em}
+main{flex:1;display:flex;flex-direction:column;gap:4px}
+.jeu{position:relative;flex:1 0 300px;overflow:hidden;color:#fff;text-decoration:none;display:flex;flex-direction:column;justify-content:flex-end;padding:20px}
+.jeu:last-child{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.jeu:focus-visible{outline:4px solid #fff;outline-offset:-6px}
+.jeu p{margin:0 0 14px;max-width:30ch;position:relative}
+.jeu h2{margin:0;position:relative}
+.jeu b{align-self:flex-start;position:relative;padding:13px 30px;min-height:48px;transition:transform .1s}
+.jeu:active b{transform:translateY(4px)}
+/* Les 12 coups de Mehdy */
+.coups{font-family:Outfit,sans-serif;background:radial-gradient(80% 70% at 62% 36%,#2f51c9,#14245f 60%,#0a1236)}
+.coups img{position:absolute;left:50%;top:10px;height:calc(100% - 152px);width:auto;transform:translateX(-50%);filter:drop-shadow(0 12px 22px #0008)}
+.coups h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.coups p{font-weight:600;font-size:18px;max-width:none}
+.coups b{font-weight:800;font-size:19px;border-radius:16px;background:linear-gradient(#ffe28f,#f4b73b 48%,#e39a1c);color:#1a1230;box-shadow:0 5px 0 #a8690c,inset 0 2px 0 #fff8}
+/* ROLLZERK */
+.rollzerk{font-family:Outfit,sans-serif;background:#05070c}
+.rollzerk img{position:absolute;left:0;top:0;width:100%;height:auto}
+.rollzerk::after{content:"";position:absolute;inset:0;background:linear-gradient(#05070c00 min(34vw,190px),#05070c min(56vw,400px))}
+.rollzerk p,.rollzerk b{z-index:1}
+.rollzerk h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.rollzerk p{font-weight:600;font-size:18px;max-width:none}
+.rollzerk b{font-weight:800;font-size:19px;background:linear-gradient(#3b8dff,#1766ea 55%,#0f4fc0);clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+@media(min-width:760px){main{flex-direction:row;flex-wrap:wrap}.jeu{flex:1 1 380px;padding:36px}.jeu p{font-size:22px;max-width:24ch}.coups img{top:9%;height:62%}.coups p{max-width:24ch}.rollzerk::after{background:linear-gradient(#05070c00 16vw,#05070c 28.1vw)}header h1{font-size:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>À quoi on joue ?</h1></header>
+<main>
+<a class="jeu coups" href="./"><img src="img/logo.webp" width="900" height="1017" alt=""><h2>Les 12 coups de Mehdy</h2><p>Quiz et duels, chacun sur son téléphone</p><b>Jouer</b></a>
+<a class="jeu rollzerk" href="rollzerk.html"><img src="img/rollzerk.jpg" width="1280" height="720" alt=""><h2>ROLLZERK</h2><p>Course de billes en 3D, seul ou entre amis</p><b>Jouer</b></a>
+</main>
+</body>
+</html>

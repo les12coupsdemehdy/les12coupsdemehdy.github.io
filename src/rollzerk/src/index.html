@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>ROLLZERK</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="description" content="Course de billes en 3D avec une vraie physique : loopings, championnats et parties en ligne. Crée ton équipe et fonce."><meta name="theme-color" content="#05070c"><meta property="og:title" content="ROLLZERK"><meta property="og:description" content="Course de billes en 3D avec une vraie physique : loopings, championnats et parties en ligne. Crée ton équipe et fonce."><meta property="og:image" content="https://rollzerk.netlify.app/og.jpg"><meta property="og:url" content="https://rollzerk.netlify.app/"><meta name="twitter:card" content="summary_large_image"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ROLLZERK"><link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
+</head><body>
+<canvas id="cv"></canvas>
+<div id="hud" hidden></div>
+<main id="ui"><section class="load"><h1 class="logo">ROLLZERK</h1><p id="boot">Chargement du moteur 3D…</p></section></main>
+<div id="toast" role="status"></div>
+<script src="boot.js"></script>
+<script type="module" src="app.js"></script>
+</body></html>
