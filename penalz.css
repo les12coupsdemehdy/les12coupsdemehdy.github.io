@@ -118,3 +118,5 @@ body[data-v=planete] .haut::before,body[data-v=vestiaire] .haut::before{content:
 @media(max-height:520px) and (min-width:560px){body[data-v=accueil] .guerre{display:none}}
 @media(max-height:400px){body[data-v=accueil] .logo{width:170px;margin-top:2px}}
 @media(max-height:400px) and (min-width:560px){body[data-v=accueil] .touche{min-height:0;flex-basis:0}}
+.stc button{display:flex;align-items:center;gap:8px}.stc .bl{width:32px;height:32px;flex:none}.zone3d .deuxt{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:216px;padding:0;gap:0}.zone3d .deuxt button{min-height:44px;font-size:17px;background:#120b08d9}.zone3d .deuxt [aria-pressed=true]{background:#4a2410}
+@media(max-height:620px){.zone3d .deuxt{bottom:0}}
