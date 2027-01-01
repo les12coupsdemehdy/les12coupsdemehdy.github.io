@@ -87,7 +87,7 @@ button.k{transition:transform .12s,box-shadow .12s}
 #voile{position:fixed;inset:0;z-index:20;background:#07020fcc;display:grid;place-items:end center;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))}
 .fen{width:100%;max-width:480px;max-height:86vh;overflow-y:auto;background:#1b0a3d;box-shadow:inset 0 0 0 2px var(--bord),0 0 40px #8a2fff66;border-radius:24px;padding:20px;display:grid;gap:14px;animation:monte .22s cubic-bezier(.2,1.2,.4,1)}@keyframes monte{from{transform:translateY(40px);opacity:0}}
 .fen .zig{--k:min(14vw,60px)}
-.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;max-width:88vw;background:#3a1590;box-shadow:0 0 0 2px var(--neon);color:#fff;border-radius:14px;padding:12px 18px;font-weight:700;text-align:center;animation:monte .2s}
+.toast{pointer-events:none;position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:40;max-width:88vw;background:#3a1590;box-shadow:0 0 0 2px var(--neon);color:#fff;border-radius:14px;padding:12px 18px;font-weight:700;text-align:center;animation:monte .2s}
 .conf{position:fixed;z-index:35;top:-20px;width:13px;height:13px;border-radius:3px;pointer-events:none}
 @media(min-width:860px) and (min-height:560px){
   :root{--k:min(8.4vw,calc((100vh - 190px)/7.75),96px)}

@@ -2,7 +2,7 @@
 const Tchat=(()=>{
   const EMOJIS=['😂','👏','🔥','😱','🤔','😭','🤯','😎','🥳','🙈','👀','😡','💸','🤞','💪','😴','🫣','❤️'],PHRASES=['GG !','Bien joué !','La chance !','Trop facile','Dépêche-toi !','Noooon !','Je le savais !','Aïe aïe aïe !','On est riches !','J\'ai tout perdu…','Même pas peur','Salut !','Bonne chance !','On en refait une ?'];
   const MIC='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-  let code=null,ecran=false,jeton,moi,etat,l=[],vus=new Set(),lus=0,dernier=0,sonde=0,ouvert=false,pliee='',zone,panneau,caches=new Set(),rec=null;
+  let dernEnv=0,code=null,ecran=false,jeton,moi,etat,l=[],vus=new Set(),lus=0,dernier=0,sonde=0,ouvert=false,pliee='',zone,panneau,caches=new Set(),rec=null;
   const net=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   const emoji=t=>t.length<=8&&!/[\wÀ-ÿ!?.,:;()'"-]/.test(t);
   const perso=s=>{const r=etat&&etat(),j=r&&r.e.j.find(x=>x.id==s);return j?`<span class="tav">${avatar(j.p,'joie')}</span>`:''};
@@ -13,14 +13,12 @@ const Tchat=(()=>{
   function cree(){
     if(zone)return;zone=document.createElement('div');zone.id='tbulles';zone.setAttribute('aria-live','polite');
     panneau=document.createElement('section');panneau.id='tpanneau';panneau.hidden=true;panneau.setAttribute('aria-label','Discussion');
-    panneau.innerHTML=`<header><h2>Discussion</h2><button type="button" class="rond" id="tferme" aria-label="Fermer la discussion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="tliste"></div><p id="tfaute" role="alert"></p><div id="trapide"><div>${EMOJIS.map(t=>`<button type="button" class="e">${t}</button>`).join('')}</div><div>${PHRASES.map(t=>`<button type="button">${t}</button>`).join('')}</div></div><form id="tform"><input id="ttexte" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Écris un message" aria-label="Ton message"><button type="button" class="tmic" data-micro aria-label="Enregistrer un vocal">${MIC}<b></b></button><button class="btn petit">Envoyer</button></form>`;
+    panneau.innerHTML=`<header><h2>Discussion</h2><button type="button" class="rond" id="tferme" aria-label="Fermer la discussion"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header><div id="tliste" data-defile></div><p id="tfaute" role="alert"></p><div id="trapide" data-defile><div>${EMOJIS.map(t=>`<button type="button" class="e">${t}</button>`).join('')}</div><div>${PHRASES.map(t=>`<button type="button">${t}</button>`).join('')}</div></div><form id="tform"><input id="ttexte" maxlength="120" autocomplete="off" enterkeyhint="send" placeholder="Écris un message" aria-label="Ton message"><button type="button" class="tmic" data-micro aria-label="Enregistrer un vocal">${MIC}<b></b></button><button class="btn petit">Envoyer</button></form>`;
     document.body.append(zone,panneau);
     panneau.querySelector('#tferme').onclick=()=>ferme();
     panneau.querySelector('#tliste').onclick=e=>{const b=e.target.closest('[data-masque]');if(!b)return;const s=b.dataset.masque;caches.add(s);l=l.filter(m=>m.s!=s);liste();panneau.querySelector('#tfaute').textContent='Tu ne verras plus les messages de ce joueur.'};
-    panneau.querySelector('#trapide').onclick=e=>{const b=e.target.closest('button');if(b)envoie(b.textContent)};
+    panneau.querySelector('#trapide').onclick=e=>{const b=e.target.closest('button'),n=Date.now();if(!b||n-dernEnv<450)return;dernEnv=n;envoie(b.textContent).then(ok=>{if(ok&&ouvert)ferme()})};
     panneau.querySelector('#tform').onsubmit=e=>{e.preventDefault();const i=panneau.querySelector('#ttexte'),t=i.value.trim();if(!t)return;i.value='';envoie(t).then(ok=>{if(!ok&&!i.value)i.value=t})};
-    // garde le champ visible au-dessus du clavier de l'iPhone
-    const v=window.visualViewport;if(v){const cale=()=>{panneau.style.bottom=Math.max(0,innerHeight-v.height-v.offsetTop)+'px'};v.addEventListener('resize',cale);v.addEventListener('scroll',cale)}
   }
   document.addEventListener('click',e=>{const c=q=>e.target.closest(q),v=c('[data-vocal]'),r=c('[data-reac]');
     if(c('[data-tchat]'))ouvert?ferme():ouvre();else if(c('[data-micro]'))micro();else if(v){if(Son.muet)dit('Le son est coupé sur ton téléphone.');else ecoute(+v.dataset.vocal)}
@@ -31,8 +29,8 @@ const Tchat=(()=>{
   // en duo, pendant une question, on parle seulement à son équipe
   const equipe=()=>{const r=etat&&etat();return!!r&&r.phase=='trappe_question'&&/duo|tous/.test(r.e.opt.equipe||'')};
   const cadre=()=>{if(!panneau)return;const t=equipe()?'Ton équipe':'Discussion',h=panneau.querySelector('h2');if(h.textContent!=t)h.textContent=t;const v=peutParler();document.querySelectorAll('[data-micro]').forEach(b=>{if(b.hidden==v)b.hidden=!v})};
-  function ouvre(){if(!code)return;cree();cadre();ouvert=true;panneau.hidden=false;panneau.querySelector('#tfaute').textContent='';zone.innerHTML='';lus=dernier;pastille();liste()}
-  function ferme(){ouvert=false;if(panneau){panneau.hidden=true;panneau.querySelector('#ttexte').blur()}lus=dernier;pastille()}
+  function ouvre(){if(!code)return;cree();cadre();ouvert=true;panneau.hidden=false;Clavier.ouvre(panneau,ferme);panneau.querySelector('#tfaute').textContent='';zone.innerHTML='';lus=dernier;pastille();liste()}
+  function ferme(){ouvert=false;if(panneau){panneau.querySelector('#ttexte').blur();panneau.hidden=true;Clavier.ferme(panneau)}lus=dernier;pastille()}
   async function envoie(t){
     const c=code,f=panneau.querySelector('#tfaute');f.textContent='';const r=await Reseau.appel('partie_message',{p_jeton:jeton(),p_code:c,p_t:t});if(c!=code)return true;
     if(r.erreur){f.textContent=r.erreur=='reseau'?'Connexion perdue. Réessaie.':r.erreur=='session'||r.erreur=='fini'?'Impossible d\'écrire ici.':r.erreur;return false}
@@ -74,7 +72,7 @@ const Tchat=(()=>{
     if(!mien(m.s)){if(m.ms){if(!Son.muet)ecoute(m.id)}else Son.bruit('clic',.6)}}
   function bulle(m){cree();const d=document.createElement('div');d.innerHTML=ligne(m);const b=d.firstChild;zone.append(b);while(zone.children.length>3)zone.firstChild.remove();setTimeout(()=>b.remove(),emoji(m.txt)&&!m.ms?3200:4800+(m.ms||0))}
   async function relit(ancien){const c=code,r=await Reseau.appel('partie_messages',{p_code:c,p_depuis:dernier});if(c==code&&r.l)r.l.forEach(m=>recoit(m,ancien))}
-  function fin(){arrete(false);sons.clear();code=null;ouvert=false;if(zone){zone.innerHTML='';panneau.hidden=true;panneau.querySelector('#ttexte').value=''}}
+  function fin(){arrete(false);sons.clear();code=null;ouvert=false;if(zone){zone.innerHTML='';panneau.querySelector('#ttexte').blur();panneau.hidden=true;Clavier.ferme(panneau);panneau.querySelector('#ttexte').value=''}}
   return{bouton,reactions,recoit:m=>recoit(m),
     debut(c,tv,j,m,e){fin();code=c;ecran=tv;jeton=j;moi=m;etat=e;l=[];vus=new Set();caches=new Set();lus=dernier=0;pliee='';sonde=Date.now();cree();relit(true).then(pastille)},
     fin,

@@ -83,7 +83,9 @@ function centre(){const e=G.e,m=aMoi()&&!G.occupe;
   if(e.phase=='jeu')return e.centre.map((v,c)=>carte(v,`data-c="${c}" ${m?'':'disabled'} aria-pressed="${G.choisi==c}"`,G.choisi==c?'pris':'')).join('');
   if(e.phase=='etoile')return aMoi()?`<button class="btn" id="garde" ${m?'':'disabled'}>Garder l'étoile<small>+3 points</small></button><button class="btn terre" id="tire" ${m?'':'disabled'}>L'échanger<small>contre une carte</small></button>`:carte(0,'disabled');
   if(e.phase=='derniere')return carte(e.main,'disabled data-main')+(aMoi()?`<button class="btn" id="jette" ${m?'':'disabled'}>Jeter la carte</button>`:'');return''}
-function dessine(){const e=G.e,me=G.vue,j=e.j[me],actif=aMoi()&&e.tour==me&&!G.occupe,anc=$('.rivaux'),glisse=anc?anc.scrollLeft:0;
+// une carte tenue au doigt ne reste jamais à l'écran quand la table change
+function lache(){const t=$$('.k.tenue');if(!t.length)return;t.forEach(x=>x.remove());if(window.Table3D)Table3D.doigte(null)}
+function dessine(){lache();const e=G.e,me=G.vue,j=e.j[me],actif=aMoi()&&e.tour==me&&!G.occupe,anc=$('.rivaux'),glisse=anc?anc.scrollLeft:0;
   const autres=e.j.map((_,i)=>i).filter(i=>i!=me).sort((a,b)=>((a-me+99*e.j.length)*e.sens%e.j.length+e.j.length)%e.j.length-((b-me+99*e.j.length)*e.sens%e.j.length+e.j.length)%e.j.length);
   app.className='';app.innerHTML=`<section class="table"><header class="haut">${ico('menu','Menu','menu')}<span class="score"><i>${net(j.nom)}</i><b>${j.total+M.points(j,e.opt.variante).total}</b><small>points${e.opt.tournoi?`, manche ${e.manche}`:''}</small></span>${ico('son','Musique et sons','son')}</header>
   <div class="rivaux">${autres.map(i=>{const x=e.j[i],p=M.points(x,e.opt.variante);return`<button type="button" class="rival ${i==e.tour?'actif':''} ${x.parti?'parti':''}" data-j="${i}" aria-label="Voir la pyramide de ${net(x.nom)}">${mini(x.s,x.et)}<span><b>${net(x.nom)}</b><small>${x.parti?'Parti':x.total+p.total+' pts'}</small></span></button>`}).join('')}</div>
@@ -103,7 +105,7 @@ function touche(p){const e=G.e;if(!aMoi()||G.occupe)return;
 // glisser une carte du centre jusqu'à sa place
 function tire(b){let d=null;b.onpointerdown=ev=>{if(!aMoi()||G.occupe||ev.button)return;const r=b.getBoundingClientRect();d={x:ev.clientX,y:ev.clientY,r,v:null,c:+b.dataset.c};try{b.setPointerCapture(ev.pointerId)}catch{}};
   const sous=ev=>{const x=document.elementFromPoint(ev.clientX,ev.clientY);return x&&x.closest('.table>.zig .k.dos')};
-  b.onpointermove=ev=>{if(!d)return;const dx=ev.clientX-d.x,dy=ev.clientY-d.y;if(!d.v){if(Math.hypot(dx,dy)<9)return;d.v=b.cloneNode(true);d.v.className='k vol '+sorte(G.e.centre[d.c]);d.v.style.width=d.v.style.height=d.r.width+'px';d.v.style.setProperty('--k',d.r.width+'px');document.body.append(d.v);b.style.opacity=.25;if(D3())d.v.style.opacity=0;bruit('prend')}
+  b.onpointermove=ev=>{if(!d)return;const dx=ev.clientX-d.x,dy=ev.clientY-d.y;if(!d.v){if(Math.hypot(dx,dy)<9)return;d.v=b.cloneNode(true);d.v.className='k vol tenue '+sorte(G.e.centre[d.c]);d.v.style.width=d.v.style.height=d.r.width+'px';d.v.style.setProperty('--k',d.r.width+'px');document.body.append(d.v);b.style.opacity=.25;if(D3())d.v.style.opacity=0;bruit('prend')}
     if(D3())D3().doigte(G.e.centre[d.c],ev.clientX,ev.clientY,d.r.width);
     d.v.style.transform=`translate(${d.r.left+dx}px,${d.r.top+dy}px) scale(1.05)`;const s=sous(ev);$$('.survol').forEach(k=>k!=s&&k.classList.remove('survol'));if(s)s.classList.add('survol')};
   const fin=ev=>{if(!d)return;const z=d;d=null;if(!z.v)return;const s=ev.type=='pointerup'&&sous(ev);const r=z.v.getBoundingClientRect();z.v.remove();b.style.opacity='';if(window.Table3D)Table3D.doigte(null);$$('.survol').forEach(k=>k.classList.remove('survol'));b.onclick=e=>{e.stopPropagation();b.onclick=()=>choisir(z.c)};setTimeout(()=>{b.onclick=()=>choisir(z.c)},60);
@@ -112,7 +114,7 @@ function tire(b){let d=null;b.onpointerdown=ev=>{if(!aMoi()||G.occupe||ev.button
 // ---------- jouer un coup, puis l'animer ----------
 async function coup(o,de){if(G.occupe)return;G.occupe=true;const g=G,p=passage;
   if(G.mode=='ligne'){const r=await Reseau.appel('zg_action',{p_jeton:jeton(),p_code:G.code,p_quoi:o.a,p_a:{c:o.c,p:o.p??null}});if(p!=passage)return;G.occupe=false;if(r.erreur){toast(r.erreur=='reseau'?'Connexion perdue. Réessaie.':r.erreur);dessine();return}return recoit(r,de)}
-  const av=photo();const e=JSON.parse(JSON.stringify(G.e));if(!M.applique(G.e,G.sec,o)){G.occupe=false;return dessine()}sauve();try{await anime(av,e,de)}catch(x){console.warn(x)}if(p!=passage||g!=G)return;G.occupe=false;suite()}
+  const av=photo();const e=JSON.parse(JSON.stringify(G.e));if(!M.applique(G.e,G.sec,o)){G.occupe=false;return dessine()}sauve();try{await anime(av,e,de)}catch(x){console.warn(x)}if(g!=G)return;G.occupe=false;if(p!=passage)return;suite()}
 // positions des cartes avant le coup
 function photo(){const r={c:$$('.centre .k').map(x=>x.getBoundingClientRect()),p:{},m:{}};$$('.table>.zig [data-q]').forEach((x,i)=>r.p[i]=x.getBoundingClientRect());r.et=($('.table>.zig .star')||app).getBoundingClientRect();$$('.rival').forEach(b=>{const l=r.m[b.dataset.j]={};b.querySelectorAll('u').forEach(u=>l[u.dataset.m]=u.getBoundingClientRect())});return r}
 const place=(ph,j,p)=>j==G.vue?ph.p[p]:ph.m[j]&&ph.m[j][p];
@@ -123,7 +125,9 @@ function vole(v,a,b,duree,cachee,el,de=0){if(!a||!b||!a.width||!b.width||calme&&
   const fin=()=>{d.remove();if(el)el.style.visibility=''};
   if(!d.animate)return attend(duree).then(fin);
   const an=d.animate(cachee?[{transform:t(a,1,1)},{transform:t(mi,.04,1),offset:.5},{transform:t(b,1,1)}]:[{transform:t(a,1,1)},{transform:t(mi,1,1),offset:.55},{transform:t(b,1,1)}],{duration:duree,easing:'cubic-bezier(.35,.1,.3,1)',fill:'forwards'});return Promise.race([new Promise(f=>an.onfinish=f),attend(duree+250)]).then(fin)}
-async function anime(av,avant,de){const e=G.e,d=e.dernier,p=passage;G.choisi=null;dessine();const ap=photo();
+// une animation ne bloque jamais la partie : au pire, on passe à la suite
+const anime=(...a)=>Promise.race([animeCoup(...a),attend(4500)]);
+async function animeCoup(av,avant,de){const e=G.e,d=e.dernier,p=passage;G.choisi=null;dessine();const ap=photo();
   const lignes=j=>{if(j==null)return;const q=M.RANG[d.p],x=M.ligne(e.j[j].s,q,e.opt.variante),y=M.ligne(avant.j[j].s,q,e.opt.variante);if(x.etat==y.etat&&x.pts==y.pts)return;if(x.etat=='ok'){if(humain(j))bruit(x.unie?'unie':'ligne');secousse(j,q);if(j==G.vue){if(D3())D3().ligne(q,!!x.unie);gain(q,x)}if(humain(j))vibre(x.unie?[20,40,20,40,60]:[15,30,25])}else if(x.etat=='non'&&y.etat!='non'&&humain(j)){bruit('rate');if(j==G.vue&&D3())D3().rate(q)}};
   if(d.t=='pose'){const el=$(`.centre [data-c="${d.c}"]`),sl=d.j==G.vue?$(`.table>.zig [data-q="${d.p}"]`):null;if(el)el.style.visibility='hidden';
     await vole(d.v,de||av.c[d.c],place(ap,d.j,d.p),d.j==G.vue?300:430,false,sl);if(p!=passage)return;bruit('pose');vibre(12);if(D3()){const z=place(ap,d.j,d.p);if(z)D3().impact(z,d.v)}lignes(d.j);await vole(d.r,place(ap,d.j,d.p),ap.c[d.c]||av.c[d.c],420,true,el);if(el)el.style.visibility=''}
@@ -137,7 +141,7 @@ function secousse(j,r){if(j!=G.vue||calme||D3())return;const m=$(`.table>.zig [d
 async function suite(){const p=passage,e=G.e;
   if(e.phase=='fin'||e.phase=='manche'){const suis=G.finie==e.n;if(!suis){G.finie=e.n;dessine();await attend(900)}if(p==passage&&G&&G.e==e)fini(suis);return}
   if(e.dernier.t=='donne'&&!G.annonce){G.annonce=true}
-  if(G.mode=='ligne'){dessine();if(aMoi()&&G.bip!=e.n){G.bip=e.n;bruit('tour');vibre(30)}return}
+  if(G.mode=='ligne'){dessine();if(aMoi()&&G.bip!=e.n){G.bip=e.n;bruit('tour');vibre(30);Parole.range()}return}
   if(e.j[e.tour].bot){G.occupe=true;dessine();await attend(calme?250:e.phase=='jeu'?480:800);if(p!=passage)return;const o=M.choisit(e,e.j[e.tour].bot,Math.random,260);G.occupe=false;return coup(o)}
   if(G.vue!=e.tour){G.vue=e.tour;dessine();const z=$('.table>.zig');if(z.animate&&!calme)z.animate([{transform:'translateX(60px)',opacity:0},{transform:'none',opacity:1}],{duration:260,easing:'ease-out'});bruit('tour')}else dessine()}
 function menu(){fenetre(`<h2>${G.mode=='ligne'?'Partie '+net(G.code):'Pause'}</h2><button class="btn terre" id="ok">Continuer</button><button class="btn" id="mr">Les règles</button><button class="btn" id="mj">Changer de jeu</button><button class="btn" id="mq">${G.mode=='ligne'?'Quitter la partie':'Revenir à l\'accueil'}</button>${G.mode=='ligne'?'':'<p>Ta partie est gardée, tu pourras la reprendre.</p>'}`);
@@ -182,7 +186,7 @@ const file=[];let enCours=false;
 function recoit(r,de){if(!G||G.mode!='ligne'||r.code!=G.code)return;if(r.moi!==undefined)G.moi=r.moi;if(r.v<=G.R.v)return;file.push([r,de]);if(!enCours)vide()}
 async function vide(){enCours=true;try{while(file.length&&G&&G.mode=='ligne'){file.sort((a,b)=>a[0].v-b[0].v);const [r,de]=file.shift();if(!G||r.code!=G.code||r.v<=G.R.v)continue;const a=G.e,p=passage,joue=/^(jeu|etoile|derniere)$/.test(a.phase),simple=r.n==a.n+1&&joue&&r.dernier&&r.dernier.t!='donne'&&$('.table')&&r.j.length==a.j.length;const av=simple?photo():null;
     if(!simple&&r.moi===undefined&&(r.phase=='salon'||a.phase=='fin'||a.phase=='salon')){const x=await Reseau.appel('zg_lire',{p_code:r.code,p_jeton:jeton()});if(p!=passage)break;if(!x.erreur){G.moi=x.moi;if(x.v>r.v){file.push([x]);continue}}}
-    if(r.phase!='salon'&&G.moi!=null)G.vue=G.moi;G.R=r;G.e=r;if(simple){G.occupe=true;await anime(av,a,de);if(p!=passage)break;G.occupe=false}if(!file.length)affiche()}}catch(e){console.warn(e);if(G){G.occupe=false;affiche()}}enCours=false}
+    if(r.phase!='salon'&&G.moi!=null)G.vue=G.moi;G.R=r;G.e=r;if(simple){G.occupe=true;const g=G;await anime(av,a,de).catch(x=>console.warn(x));if(G!=g)break;G.occupe=false;if(p!=passage)break}if(!file.length)affiche()}}catch(e){console.warn(e);if(G){G.occupe=false;affiche()}}enCours=false}
 function affiche(){const e=G.e;if(G.moi==null){toast('Tu n\'es plus dans cette partie.');ecrire('zigu-code',null);return accueil()}if(e.phase=='salon'){Audio_.musique('menu');return salon()}Audio_.musique('jeu');if(!$('.table')&&/^(jeu|etoile|derniere)$/.test(e.phase))ferme();G.vue=G.moi;suite()}
 const agit=async(q,a={})=>{const p=passage,r=await Reseau.appel('zg_action',{p_jeton:jeton(),p_code:G.code,p_quoi:q,p_a:a});if(p!=passage)return;if(r.erreur)toast(r.erreur=='reseau'?'Connexion perdue. Réessaie.':r.erreur);else recoit(r)};
 function salon(){const e=G.e,chef=e.hote==G.moi,n=e.j.length;page(`${entete('Partie privée')}<section class="page"><div class="bloc pile"><p style="text-align:center">Code de la partie</p><p class="codeg">${net(G.code)}</p><button class="btn terre" id="inv">Inviter</button></div><div class="bloc"><h3>${n} joueur${n>1?'s':''} sur 6</h3><ul class="liste">${e.j.map((j,i)=>`<li class="${i==G.moi?'soi':''}"><div>${net(j.nom)}${i==e.hote?'<small>a créé la partie</small>':''}</div>${chef&&i!=G.moi?`<button class="lien" data-x="${i}">Retirer</button>`:''}</li>`).join('')}</ul></div><div class="bloc">${chef?variantes(e.opt):`<p>${[e.opt.tournoi?'Tournoi en 4 manches':'Une manche',e.opt.variante?'bonus pair ou impair':''].filter(Boolean).join(', ')}</p>`}</div>${chef?`<button class="btn" id="go" ${n<2?'disabled':''}>${n<2?'Il faut au moins 2 joueurs':'Lancer la partie'}</button>`:`<p style="text-align:center">${net(e.j[e.hote??0].nom)} va lancer la partie</p>`}</section>`);

@@ -147,9 +147,9 @@ async function classement(){
 let verrouEcran=null;const garderAllume=async()=>{try{verrouEcran=await navigator.wakeLock?.request('screen')}catch{}};
 addEventListener('visibilitychange',()=>{if(!document.hidden&&code){garderAllume();rafraichit()}});
 function demarrePartie(r,tv){if(r.e.mode=='trappe'){location.href='latrappe.html?d=1&c='+r.code+(tv?'&tv=1':'');return}app.innerHTML='';code=r.code;ecran=tv;R=null;rendue='';sonForce=null;ecrire('code',code);ecrire('ecran',tv);document.body.classList.toggle('tv',tv);garderAllume();recoit(r);Reseau.ecoute(code,m=>recoit(m),Tchat.recoit);Tchat.debut(code,tv,()=>jeton,()=>moi,()=>R);clearInterval(boucleT);boucleT=setInterval(tic,100);sondage=Date.now()}
-function quitteLocal(){if(!code)return;code=null;R=null;moi=null;rendue='';clearInterval(boucleT);Reseau.coupe();Tchat.fin();yeux();Son.tais();document.body.classList.remove('tv');document.body.dataset.h='';window.Scene?.roule(0);try{verrouEcran?.release()}catch{}}
+function quitteLocal(){horsLigne(false);if(!code)return;code=null;R=null;moi=null;rendue='';clearInterval(boucleT);Reseau.coupe();Tchat.fin();yeux();Son.tais();document.body.classList.remove('tv');document.body.dataset.h='';window.Scene?.roule(0);try{verrouEcran?.release()}catch{}}
 async function rafraichit(){sondage=Date.now();const c=code;if(!c)return;const r=await Reseau.appel('partie_lire',{p_code:c,p_jeton:jeton});if(code!=c)return;if(r.erreur=='fini'){ecrire('code',null);toast('Cette partie est terminée.');accueil();return}if(!r.erreur)recoit(r);horsLigne(r.erreur=='reseau')}
-function horsLigne(b){document.body.classList.toggle('hors',b)}
+function horsLigne(b){document.body.classList.toggle('hors',b&&!!code)}
 function regleSon(){Son.silence(!(sonForce??(ecran||!R?.e.opt.piece||moi?.hote)))}
 const mien=s=>!ecran&&!!moi?.sieges.includes(s),J=s=>R.e.j.find(j=>j.id==s),enVie=()=>R.e.j.filter(j=>j.vivant);
 const nomDe=j=>esc(j?.nom);
