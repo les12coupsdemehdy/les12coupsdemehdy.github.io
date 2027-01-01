@@ -3,11 +3,11 @@ const Audio_=(()=>{
   let x=null,sortie,gm,gs,an,reg={musique:true,sons:true,volume:.5},veut=null,cour=null,casse=false,rate=0,muets=0,avant=0,essais=0;
   const hz=n=>440*Math.pow(2,(n-69)/12),octets={},LISTES={menu:['cp-menu'],jeu:['cp-jeu1','cp-jeu2']},DUREE={'cp-menu':38.4,'cp-jeu1':33.1034,'cp-jeu2':30.9677};
   const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Mac/.test(navigator.platform||'')&&navigator.maxTouchPoints>1;
-  function cree(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+  function cree(){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;MaMusique.session();
     x=new C();cour=null;br=null;avant=-1;muets=0;sortie=x.createDynamicsCompressor();sortie.connect(x.destination);gm=x.createGain();gs=x.createGain();an=x.createAnalyser();an.fftSize=1024;gm.connect(an);an.connect(sortie);gs.connect(sortie);
     const e=x.createDelay(.5),f=x.createGain(),d=x.createGain();e.delayTime.value=.17;f.gain.value=.3;d.gain.value=.22;gs.connect(d);d.connect(e);e.connect(f);f.connect(e);e.connect(sortie);  // petit écho sur les bruitages
     const c=x;x.onstatechange=()=>{if(c==x&&!document.hidden&&x.state!='running'&&x.state!='closed')casse=true};niveaux(0)}
-  function niveaux(t=.12){if(!x)return;const n=x.currentTime;gm.gain.cancelScheduledValues(n);gm.gain.setTargetAtTime(reg.musique?reg.volume*1.1:0,n,t||.001);gs.gain.setTargetAtTime(reg.sons?.8:0,n,.02)}
+  function niveaux(t=.12){if(!x)return;const n=x.currentTime;gm.gain.cancelScheduledValues(n);gm.gain.setTargetAtTime(MaMusique.jeu?reg.volume*1.1:0,n,t||.001);gs.gain.setTargetAtTime(reg.sons?.8:0,n,.02)}
   // ---------- la musique ----------
   const lit=n=>octets[n]||(octets[n]=fetch('son/'+n+'.mp3').then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()}).catch(e=>{delete octets[n];throw e}));
   const decode=b=>new Promise((ok,ko)=>{const p=x.decodeAudioData(b,ok,ko);p&&p.catch&&p.catch(ko)});
@@ -23,11 +23,12 @@ const Audio_=(()=>{
   const relance=()=>{try{const p=x.resume();p&&p.catch&&p.catch(()=>{casse=true})}catch{casse=true}};
   function ronde(){if(!x||document.hidden)return;if(x.state!='running'||x.currentTime<=avant){if(++rate>1)casse=true;relance();avant=x.currentTime;return}rate=0;avant=x.currentTime;
     if(!cour)lance();
-    if(cour&&cour.s&&reg.musique&&reg.volume>.02){const d=new Uint8Array(1024);an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));if(m<1){if(++muets>4){muets=0;const v=cour;cour=null;v.s.onended=null;try{v.s.stop()}catch{}niveaux();lance()}}else muets=0}}
+    if(cour&&cour.s&&MaMusique.jeu&&reg.volume>.02){const d=new Uint8Array(1024);an.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));if(m<1){if(++muets>4){muets=0;const v=cour;cour=null;v.s.onended=null;try{v.s.stop()}catch{}niveaux();lance()}}else muets=0}}
   setInterval(ronde,1000);
   function refait(){casse=false;rate=0;const v=x;x=null;cour=null;if(v){v.onstatechange=null;try{const p=v.close();p&&p.catch&&p.catch(()=>{})}catch{}}cree();if(x){relance();lance()}}
   function touche(){if(document.hidden)return;if(!x){cree();if(!x)return;relance();lance();return}if(casse)return refait();if(x.state!='running')relance();lance()}
   for(const t of['touchend','click','keydown'])document.addEventListener(t,touche,true);
+  addEventListener('mamusique',()=>niveaux());
   const revient=()=>{if(!x)return;if(IOS)casse=true;relance()};
   document.addEventListener('visibilitychange',()=>{if(!x)return;if(document.hidden){try{const p=x.suspend();p&&p.catch&&p.catch(()=>{})}catch{}}else revient()});addEventListener('pageshow',e=>{if(e.persisted)revient()});addEventListener('focus',()=>{if(x&&x.state!='running'&&!document.hidden)revient()});
   // ---------- les bruitages ----------
