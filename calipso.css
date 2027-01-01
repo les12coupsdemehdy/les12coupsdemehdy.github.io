@@ -118,3 +118,7 @@ body[data-v=table],body[data-v=fin]{background:none}
 @media(max-width:360px){.slogan{font-size:14px}.accueil .lien{font-size:15px;padding:6px 5px}}
 
 body{--cpt:#32108acc;--cpt-fond:#1b0a3d;--cpt-vif:#ffb21f;--cpt-encre:#230a4d}.accueil .haut{justify-content:space-between}.accueil .haut .cpt{box-shadow:inset 0 0 0 2px #b06bff}
+
+/* la discussion, aux couleurs de CALIPSO */
+body{--ppolice:Montserrat,system-ui,sans-serif;--pfond:#1b0a3d;--ptexte:#f5efff;--pbord:#7a3dff;--pcase:#33166b;--paccent:#ffc247;--psur:#17062b;--phaut:74px;--pbas:14px;--pfaute:#ffd6a0}
+#pbouton{top:calc(8px + env(safe-area-inset-top,0px));bottom:auto;width:46px;height:46px}body:has(.table) #pbouton{top:calc(144px + env(safe-area-inset-top,0px))}

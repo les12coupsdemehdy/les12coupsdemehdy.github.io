@@ -70,7 +70,7 @@ const sauve=()=>{if(G&&G.mode!='ligne')ecrire('zigu-partie',G.e.phase=='fin'?nul
 
 // ---------- la table ----------
 let passage=0; // change dès qu'on quitte ou qu'on change de partie : les attentes en cours s'arrêtent
-function arrete(){passage++;file.length=0;range3d();clearInterval(battement);Reseau.coupe();G=null;ferme();$$('.vol').forEach(x=>x.remove())}
+function arrete(){passage++;file.length=0;range3d();clearInterval(battement);Reseau.coupe();Parole.fin();G=null;ferme();$$('.vol').forEach(x=>x.remove())}
 const humain=i=>G.mode=='ligne'?i===G.moi:!G.e.j[i].bot;
 const aMoi=()=>/^(jeu|etoile|derniere)$/.test(G.e.phase)&&humain(G.e.tour);
 function lance(){passage++;ferme();G.vue=G.mode=='ligne'?(G.moi??0):G.mode=='ia'?0:G.e.j[G.e.tour].bot?0:G.e.tour;Audio_.musique('jeu');charge3d();dessine();suite()}
@@ -177,7 +177,7 @@ async function ligneAccueil(code=''){arrete();const p=passage;page(`${entete('En
   const pret=async()=>{if(n)return true;const r=await Reseau.appel('invite_creer',{p_pseudo:$('#nom').value.trim(),p_perso:{}});if(r.erreur){dit(r.erreur);return false}ecrire('12c-jeton',r.jeton);return true};
   const va=async(b,f,a)=>{b.disabled=true;if(await pret()){const r=await Reseau.appel(f,{p_jeton:jeton(),...a()});if(p!=passage)return;if(r.erreur)dit(r.erreur);else return entre(r)}b.disabled=false};
   if($('#cree'))$('#cree').onclick=e=>va(e.currentTarget,'zg_creer',()=>({p_options:{}}));$('#va').onclick=e=>{if($('#code').value.trim().length!=5)return dit('Le code a 5 caractères.');va(e.currentTarget,'zg_rejoindre',()=>({p_code:$('#code').value.trim()}))}}
-function entre(r){passage++;ecrire('zigu-code',r.code);try{history.replaceState(null,'','calipso.html')}catch{}ferme();Audio_.musique(r.phase=='salon'?'menu':'jeu');charge3d();G={mode:'ligne',code:r.code,moi:r.moi,R:r,e:r,vue:r.moi,choisi:null,occupe:false,rendu:-1};Reseau.ecoute(r.code,x=>{if(G&&x&&x.g=='zg'&&x.code==G.code)recoit(x)});battement=setInterval(tique,500);sonde=Date.now();affiche()}
+function entre(r){passage++;ecrire('zigu-code',r.code);try{history.replaceState(null,'','calipso.html')}catch{}ferme();Audio_.musique(r.phase=='salon'?'menu':'jeu');charge3d();G={mode:'ligne',code:r.code,moi:r.moi,R:r,e:r,vue:r.moi,choisi:null,occupe:false,rendu:-1};Reseau.ecoute(r.code,x=>{if(G&&x&&x.g=='zg'&&x.code==G.code)recoit(x)},m=>{if(G&&G.code==r.code)Parole.recoit(m)});if(r.moi!=null)Parole.debut({code:r.code,jeton,moi:()=>G?G.moi:r.moi,nom:()=>G&&G.e.j[G.moi]?G.e.j[G.moi].nom:'',phrases:['Salut !','Bien joué !','Dépêche-toi !','La chance !','Noooon !','Je vais gagner','Tu m\'as pris ma carte','Aïe aïe aïe !','GG !','On en refait une ?'],vocal:()=>true,bruit:()=>bruit('prend'),muet:()=>false});battement=setInterval(tique,500);sonde=Date.now();affiche()}
 const file=[];let enCours=false;
 function recoit(r,de){if(!G||G.mode!='ligne'||r.code!=G.code)return;if(r.moi!==undefined)G.moi=r.moi;if(r.v<=G.R.v)return;file.push([r,de]);if(!enCours)vide()}
 async function vide(){enCours=true;try{while(file.length&&G&&G.mode=='ligne'){file.sort((a,b)=>a[0].v-b[0].v);const [r,de]=file.shift();if(!G||r.code!=G.code||r.v<=G.R.v)continue;const a=G.e,p=passage,joue=/^(jeu|etoile|derniere)$/.test(a.phase),simple=r.n==a.n+1&&joue&&r.dernier&&r.dernier.t!='donne'&&$('.table')&&r.j.length==a.j.length;const av=simple?photo():null;
