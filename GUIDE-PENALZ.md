@@ -1,6 +1,6 @@
 # PENALZ
 
-Duel de pénaltys en 3D : penalz.html. Le serveur est dans serveur/15_penalz.sql puis 16_penalz_clubs.sql puis 17_penalz_stades.sql puis 18_penalz_championnat.sql puis 19_penalz_petite_finale.sql (schéma "penalz", fonctions pz_*).
+Duel de pénaltys en 3D : penalz.html. Le serveur est dans serveur/15_penalz.sql puis 16_penalz_clubs.sql puis 17_penalz_stades.sql puis 18_penalz_championnat.sql puis 19_penalz_petite_finale.sql, puis `20_penalz_reparation_nouvel_an.sql` (schéma "penalz", fonctions pz_*).
 
 - 5 tirs chacun, 5 endroits, puis mort subite. Le gardien arrête seulement s'il choisit le même endroit. Doré : frappe parfaite, +5 pièces par but. Entre amis : pas de chrono. En ligne : 45 s, et être lent ne fait pas perdre.
 - Classement : 3 points par victoire contre un vrai joueur (en ligne, tournoi, entre amis), 12 matchs par jour au plus contre la même personne.

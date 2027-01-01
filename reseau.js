@@ -5,7 +5,12 @@ const Reseau=(()=>{
   const URL_=LOCAL?location.origin:'https://zblduxtmgeryuvjlaxho.supabase.co';
   const CLE='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpibGR1eHRtZ2VyeXV2amxheGhvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNTEwOTEsImV4cCI6MjExMzcyNzA5MX0.uCvp7FIp_hQIgkkR6R8pFiSMVHaaQsF_2aTm3roemcs';
   let client=null,canal=null,direct=false,decal=0,mesures=[];
+  // Quelqu'un qui recrée le compte qu'il a déjà, avec le bon mot de passe, est simplement reconnecté : aucun jeu ne lui dit que son pseudo est pris.
   async function appel(f,a={}){
+    const r=await envoie(f,a);if(f!='compte_creer'||!r||!/déjà pris/.test(r.erreur||''))return r;
+    if(!a.p_jeton){const o=await envoie('compte_ouvrir',{p_pseudo:a.p_pseudo,p_passe:a.p_passe});if(o&&o.jeton)return o}
+    return{erreur:'Ce pseudo a déjà un compte. Si c\'est le tien, vérifie ton mot de passe. Sinon, choisis un autre pseudo.'}}
+  async function envoie(f,a={}){
     const t0=Date.now(),c=new AbortController(),m=setTimeout(()=>c.abort(),12000);
     try{const r=await fetch(URL_+'/rest/v1/rpc/'+f,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json',apikey:CLE,Authorization:'Bearer '+CLE},body:JSON.stringify(a)});
       const j=await r.json();if(!r.ok){console.error(f,j);return{erreur:'Petit souci technique. Réessaie.'}}
